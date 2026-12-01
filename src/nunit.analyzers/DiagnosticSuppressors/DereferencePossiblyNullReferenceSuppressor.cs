@@ -27,6 +27,7 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
                 "CS8605", // Unboxing a possibly null value.
                 "CS8606", // Possible null reference assignment to iteration variable.
                 "CS8607", // A possible null value may not be passed to a target marked with the [DisallowNull] attribute.
+                "CS8619", // Nullability of reference types in value doesn't match target type.
                 "CS8629", // Nullable value type may be null.
                 "CS8634", // Nullability of type argument 'x' doesn't match 'class' constraint.
                 "CS8714"); // Nullability of type argument 'x' doesn't match 'notnull' constraint.
@@ -84,7 +85,7 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
             }
         }
 
-        private static bool ShouldBeSuppressed(SyntaxNode node)
+        internal static bool ShouldBeSuppressed(SyntaxNode node)
         {
             if (node is ArgumentSyntax argument)
             {
