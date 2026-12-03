@@ -64,7 +64,88 @@ namespace NUnit.Analyzers.Tests.DoNotUseNullForgivenessOperator
                     }
             """);
 
-            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode, DoNotUseNullForgivenessOperatorCodeFix.ReplaceNullForgivenessOperatorWithAssertIsNotNull);
+            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode,
+                DoNotUseNullForgivenessOperatorCodeFix.ReplaceNullForgivenessOperatorWithAssertIsNotNull);
+        }
+
+        [Test]
+        public async Task DoNotAddAssertIsNotNullIfInsideAssertMultiple()
+        {
+            var code = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [TestCase(null)]
+                    public void TestMethod(string? value)
+                    {
+                        Assert.Multiple(() =>
+                        {
+                            Assert.That({|#0:value!|}.Length, Is.LessThanOrEqualTo(42));
+                        });
+                    }
+            """);
+            var fixedCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [TestCase(null)]
+                    public void TestMethod(string? value)
+                    {
+                        Assert.Multiple(() =>
+                        {
+                            Assert.That(value.Length, Is.LessThanOrEqualTo(42));
+                        });
+                    }
+            """);
+
+            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode,
+                DoNotUseNullForgivenessOperatorCodeFix.RemoveNullForgivenessOperator);
+        }
+
+        [Test]
+        public async Task DoNotAddAssertIsNotNullIfNotInsideBlock()
+        {
+            var code = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [TestCase(true, null)]
+                    public void TestMethod(bool condition, string? value)
+                    {
+                        if (condition)
+                            Assert.That({|#0:value!|}.Length, Is.LessThanOrEqualTo(42));
+                    }
+            """);
+            var fixedCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [TestCase(true, null)]
+                    public void TestMethod(bool condition, string? value)
+                    {
+                        if (condition)
+                            Assert.That(value.Length, Is.LessThanOrEqualTo(42));
+                    }
+            """);
+
+            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode,
+                DoNotUseNullForgivenessOperatorCodeFix.RemoveNullForgivenessOperator);
+        }
+
+        [Test]
+        public async Task DoNotAddAssertIsNotNullIfOperandIsInvocation()
+        {
+            var code = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [TestCase(null)]
+                    public void TestMethod(string? value)
+                    {
+                        Assert.That({|#0:GetStringLength(value)!|}, Is.LessThanOrEqualTo(42));
+                    }
+
+                    private int? GetStringLength(string? value)
+                        => value?.Length;
+            """);
+            var fixedCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [TestCase(null)]
+                    public void TestMethod(string? value)
+                    {
+                        Assert.That(GetStringLength(value), Is.LessThanOrEqualTo(42));
+                    }
+            
+                    private int? GetStringLength(string? value)
+                        => value?.Length;
+            """);
+
+            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode,
+                DoNotUseNullForgivenessOperatorCodeFix.RemoveNullForgivenessOperator);
         }
     }
 }

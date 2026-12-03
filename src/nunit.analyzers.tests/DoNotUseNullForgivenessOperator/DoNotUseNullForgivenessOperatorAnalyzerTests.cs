@@ -12,7 +12,7 @@ namespace NUnit.Analyzers.Tests.DoNotUseNullForgivenessOperator
             Verify.Diagnostic(AnalyzerIdentifiers.DoNotUseNullForgivenessOperator);
 
         [Test]
-        public async Task AnalyzeWhenNotInTestFixture()
+        public async Task IgnoresNullForgivenessOperatorWhenNotInTestFixture()
         {
             var testCode = TestUtility.WrapClassInNamespaceAndAddUsing("""
                 public class NoneTestClass
@@ -22,6 +22,55 @@ namespace NUnit.Analyzers.Tests.DoNotUseNullForgivenessOperator
                         return value!.Length;
                     }
                 }
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
+        public async Task AllowsNullForgivenessOperatorAfterNullLiteralInAssert()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    public void TestMethod()
+                    {
+                        Assert.That((() => GetStringLength(null!)), Throws.ArgumentNullException);
+                    }
+
+                    private int GetStringLength(string value)
+                        => value?.Length ?? throw new ArgumentNullException(nameof(value));
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
+        public async Task AllowsNullForgivenessOperatorAfterNullLiteralInAttribute()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [TestCase(null!)]
+                    public void TestMethod(string value)
+                    {
+                        Assert.That((() => GetStringLength(value)), Throws.ArgumentNullException);
+                    }
+
+                    private int GetStringLength(string value)
+                        => value?.Length ?? throw new ArgumentNullException(nameof(value));
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
+        public async Task AllowsNullForgivenessOperatorAfterDefaultExpression()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    public void TestMethod()
+                    {
+                        Assert.That((() => GetStringLength(default(string)!)), Throws.ArgumentNullException);
+                    }
+
+                    private int GetStringLength(string value)
+                        => value?.Length ?? throw new ArgumentNullException(nameof(value));
             """);
 
             await Verify.VerifyAnalyzerAsync(testCode);

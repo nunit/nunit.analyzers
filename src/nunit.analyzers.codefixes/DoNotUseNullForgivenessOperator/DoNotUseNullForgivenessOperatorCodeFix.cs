@@ -10,6 +10,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Analyzers.Constants;
 using NUnit.Analyzers.DiagnosticSuppressors;
+using NUnit.Analyzers.Helpers;
 
 namespace NUnit.Analyzers.DoNotUseNullForgivenessOperator
 {
@@ -38,23 +39,40 @@ namespace NUnit.Analyzers.DoNotUseNullForgivenessOperator
             foreach (var diagnostic in context.Diagnostics)
             {
                 SyntaxNode node = root.FindNode(diagnostic.Location.SourceSpan);
-                PostfixUnaryExpressionSyntax postfixUnaryExpression = (PostfixUnaryExpressionSyntax)node;
-                if (DereferencePossiblyNullReferenceSuppressor.ShouldBeSuppressed(postfixUnaryExpression.Operand))
+                if (node is ArgumentSyntax argument)
                 {
-                    context.RegisterCodeFix(
-                        CodeAction.Create(
-                            title: RemoveNullForgivenessOperator,
-                            createChangedDocument: c => DeleteNullForgivenessOperator(context.Document, node, c),
-                            equivalenceKey: RemoveNullForgivenessOperator),
-                        diagnostic);
+                    node = argument.Expression;
                 }
-                else
+
+                PostfixUnaryExpressionSyntax postfixUnaryExpression = (PostfixUnaryExpressionSyntax)node;
+                ExpressionSyntax operand = postfixUnaryExpression.Operand;
+                StatementSyntax? nullSuppressionStatement = postfixUnaryExpression.FirstAncestorOrSelf<StatementSyntax>();
+
+                // Offer to add an `Assert.That(value, Is.Not.Null)` statement in addition to removing the `!`
+                // if the current statement is inside a block but not part of an Assert Multiple scope
+                // and value is not a invocation expression as such a call might have side effects that should not be executed twice
+                // and the null suppression operator is not determined to be unnecessary by the `DereferencePossiblyNullReferenceSuppressor`.
+                if (nullSuppressionStatement is not null &&
+                    nullSuppressionStatement.Parent is BlockSyntax &&
+                    operand is not InvocationExpressionSyntax &&
+                    !AssertHelper.IsInsideAssertMultiple(nullSuppressionStatement) &&
+                    !DereferencePossiblyNullReferenceSuppressor.IfDeterminedToBeNotNull(operand))
                 {
                     context.RegisterCodeFix(
                         CodeAction.Create(
                             title: ReplaceNullForgivenessOperatorWithAssertIsNotNull,
                             createChangedDocument: c => DeleteNullForgivenessOperatorAndInsertAssertIsNotNull(context.Document, node, c),
                             equivalenceKey: ReplaceNullForgivenessOperatorWithAssertIsNotNull),
+                        diagnostic);
+                }
+                else
+                {
+                    // Otherwise, just offer to remove the `!` operator and let the user deal with the potential null reference exception.
+                    context.RegisterCodeFix(
+                        CodeAction.Create(
+                            title: RemoveNullForgivenessOperator,
+                            createChangedDocument: c => DeleteNullForgivenessOperator(context.Document, node, c),
+                            equivalenceKey: RemoveNullForgivenessOperator),
                         diagnostic);
                 }
             }
@@ -106,13 +124,12 @@ namespace NUnit.Analyzers.DoNotUseNullForgivenessOperator
             var annotation = new SyntaxAnnotation();
             var annotatedReplacement = replacement.WithAdditionalAnnotations(annotation);
             var rootWithAnnotatedReplacement = root.ReplaceNode(postfixUnaryExpression, annotatedReplacement);
-            var replacementInUpdatedRoot = rootWithAnnotatedReplacement.GetAnnotatedNodes(annotation).First();
+            var replacementInUpdatedRoot = (ExpressionSyntax)rootWithAnnotatedReplacement.GetAnnotatedNodes(annotation).First();
 
             SyntaxNode newRoot;
 
             var nullSuppressionStatement = replacementInUpdatedRoot.FirstAncestorOrSelf<StatementSyntax>();
-            var block = nullSuppressionStatement?.Ancestors().OfType<BlockSyntax>().FirstOrDefault();
-            if (block is not null)
+            if (nullSuppressionStatement?.Parent is BlockSyntax block)
             {
                 var statements = new List<StatementSyntax>();
 
@@ -120,29 +137,7 @@ namespace NUnit.Analyzers.DoNotUseNullForgivenessOperator
                 {
                     if (statement == nullSuppressionStatement)
                     {
-                        // Add an Assert.That(value, Is.Not.Null) statement before the original statement
-                        var assertStatement = SyntaxFactory.ExpressionStatement(
-                            SyntaxFactory.InvocationExpression(
-                                SyntaxFactory.MemberAccessExpression(
-                                    SyntaxKind.SimpleMemberAccessExpression,
-                                    SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfAssert),
-                                    SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfAssertThat)),
-                                SyntaxFactory.ArgumentList(
-                                    SyntaxFactory.SeparatedList<ArgumentSyntax>(
-                                        new SyntaxNodeOrToken[]
-                                        {
-                                            SyntaxFactory.Argument((ExpressionSyntax)replacementInUpdatedRoot.WithoutLeadingTrivia()),
-                                            SyntaxFactory.Token(SyntaxKind.CommaToken),
-                                            SyntaxFactory.Argument(
-                                                SyntaxFactory.MemberAccessExpression(
-                                                    SyntaxKind.SimpleMemberAccessExpression,
-                                                    SyntaxFactory.MemberAccessExpression(
-                                                        SyntaxKind.SimpleMemberAccessExpression,
-                                                        SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfIs),
-                                                        SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfIsNot)),
-                                                    SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfIsNull)))
-                                        }))));
-                        statements.Add(assertStatement);
+                        statements.Add(CreateAssertIsNotNullStatement(replacementInUpdatedRoot));
                     }
 
                     statements.Add(statement);
@@ -161,6 +156,32 @@ namespace NUnit.Analyzers.DoNotUseNullForgivenessOperator
             }
 
             return document.WithSyntaxRoot(newRoot);
+        }
+
+        private static ExpressionStatementSyntax CreateAssertIsNotNullStatement(ExpressionSyntax operand)
+        {
+            // Add an Assert.That(value, Is.Not.Null) statement before the original statement
+            return SyntaxFactory.ExpressionStatement(
+                SyntaxFactory.InvocationExpression(
+                    SyntaxFactory.MemberAccessExpression(
+                        SyntaxKind.SimpleMemberAccessExpression,
+                        SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfAssert),
+                        SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfAssertThat)),
+                    SyntaxFactory.ArgumentList(
+                        SyntaxFactory.SeparatedList<ArgumentSyntax>(
+                             new SyntaxNodeOrToken[]
+                             {
+                                SyntaxFactory.Argument(operand.WithoutLeadingTrivia()),
+                                SyntaxFactory.Token(SyntaxKind.CommaToken),
+                                SyntaxFactory.Argument(
+                                    SyntaxFactory.MemberAccessExpression(
+                                        SyntaxKind.SimpleMemberAccessExpression,
+                                        SyntaxFactory.MemberAccessExpression(
+                                            SyntaxKind.SimpleMemberAccessExpression,
+                                            SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfIs),
+                                            SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfIsNot)),
+                                        SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfIsNull)))
+                             }))));
         }
     }
 }

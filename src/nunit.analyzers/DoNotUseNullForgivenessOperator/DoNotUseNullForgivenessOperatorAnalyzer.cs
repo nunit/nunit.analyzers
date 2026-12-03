@@ -31,6 +31,14 @@ namespace NUnit.Analyzers.DoNotUseNullForgivenessOperator
         private void AnalyzeNullForgivenessOperator(SyntaxNodeAnalysisContext context)
         {
             var node = (PostfixUnaryExpressionSyntax)context.Node;
+            var operand = node.Operand;
+
+            if (operand is DefaultExpressionSyntax ||
+               (operand is LiteralExpressionSyntax literalExpression && literalExpression.IsKind(SyntaxKind.NullLiteralExpression)))
+            {
+                // Allow `default(TYPE)` and `null!` to enable testing for `ArgumentNullExceptions`
+                return;
+            }
 
             MethodDeclarationSyntax? methodDeclaration = node.FirstAncestorOrSelf<MethodDeclarationSyntax>();
             if (methodDeclaration is null)
