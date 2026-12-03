@@ -123,6 +123,7 @@ Rules which improve assertions in the test code.
 | [NUnit2057](https://github.com/nunit/nunit.analyzers/tree/master/documentation/NUnit2057.md) | Remove unnecessary lambda expression | :white_check_mark: | :information_source: | :white_check_mark: |
 | [NUnit2058](https://github.com/nunit/nunit.analyzers/tree/master/documentation/NUnit2058.md) | The constraint is misused | :white_check_mark: | :warning: | :white_check_mark: |
 | [NUnit2059](https://github.com/nunit/nunit.analyzers/tree/master/documentation/NUnit2059.md) | Task result of method should be used | :white_check_mark: | :exclamation: | :white_check_mark: |
+| [NUnit2060](https://github.com/nunit/nunit.analyzers/tree/master/documentation/NUnit2060.md) | Replace null forgiveness operator (!) with Assert.That(value, Is.Not.Null) | :white_check_mark: | :exclamation: | :white_check_mark: |
 
 ## Suppressor Rules (NUnit3001 - )
 
