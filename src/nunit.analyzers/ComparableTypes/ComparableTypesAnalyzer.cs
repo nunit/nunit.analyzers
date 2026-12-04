@@ -141,8 +141,8 @@ namespace NUnit.Analyzers.ComparableTypes
         {
             if (firstType is not INamedTypeSymbol firstNamedType ||
                 secondType is not INamedTypeSymbol secondNamedType ||
-                !((IsTuple(firstType) && IsValueTuple(secondType)) ||
-                  (IsValueTuple(firstType) && IsTuple(secondType))))
+                !((IsTuple(firstType) && secondType.IsTupleType) ||
+                  (firstType.IsTupleType && IsTuple(secondType))))
             {
                 return false;
             }
@@ -154,9 +154,6 @@ namespace NUnit.Analyzers.ComparableTypes
 
         private static bool IsTuple(ITypeSymbol type) =>
             type.GetFullMetadataName().StartsWith("System.Tuple`", StringComparison.Ordinal);
-
-        private static bool IsValueTuple(ITypeSymbol type) =>
-            type.GetFullMetadataName().StartsWith("System.ValueTuple`", StringComparison.Ordinal);
 
         private static bool IsIComparable(ITypeSymbol typeSymbol, ITypeSymbol comparableTypeArguments)
         {
