@@ -523,27 +523,29 @@ namespace NUnit.Analyzers.Tests.ComparableTypes
 
 #if NUNIT5
         [Test]
-        public void NoDiagnosticWhenTupleAndValueTupleAreCompared()
+        public async Task NoDiagnosticWhenTupleAndValueTupleAreCompared()
         {
-            var testCode = TestUtility.WrapInTestMethod(@"
+            var testCode = TestUtility.WrapInTestMethod("""
                 var tuple = Tuple.Create(1, 2);
                 var valueTuple = (3, 4);
                 Assert.That(tuple, Is.LessThan(valueTuple));
-                Assert.That(valueTuple, Is.GreaterThan(tuple));");
+                Assert.That(valueTuple, Is.GreaterThan(tuple));
+            """);
 
-            RoslynAssert.Valid(analyzer, testCode);
+            await Verify.VerifyAnalyzerAsync(testCode);
         }
 #else
         [Test]
-        public void AnalyzeWhenTupleAndValueTupleAreCompared()
+        public async Task AnalyzeWhenTupleAndValueTupleAreCompared()
         {
-            var testCode = TestUtility.WrapInTestMethod(@"
+            var testCode = TestUtility.WrapInTestMethod("""
                 var tuple = Tuple.Create(1, 2);
                 var valueTuple = (3, 4);
-                Assert.That(tuple, Is.LessThan(↓valueTuple));
-                Assert.That(valueTuple, Is.GreaterThan(↓tuple));");
+                Assert.That(tuple, Is.LessThan({|#0:valueTuple|}));
+                Assert.That(valueTuple, Is.GreaterThan({|#1:tuple|}));
+            """);
 
-            RoslynAssert.Diagnostics(analyzer, expectedDiagnostic, testCode);
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0), expectedDiagnostic.WithLocation(1));
         }
 #endif
     }
