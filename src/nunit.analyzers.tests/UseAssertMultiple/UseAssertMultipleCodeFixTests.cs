@@ -1,4 +1,3 @@
-using System;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.Testing;
 using NUnit.Analyzers.Constants;
@@ -14,8 +13,8 @@ namespace NUnit.Analyzers.Tests.UseAssertMultiple
         private static readonly DiagnosticResult expectedDiagnostic =
             Verify.Diagnostic(AnalyzerIdentifiers.UseAssertMultiple);
 
-        private static readonly string[] newlines = ["", Environment.NewLine];
-        private static readonly string[] postComments = ["", "// Same line Comment", $"{Environment.NewLine}            // Final Comment on next line"];
+        private static readonly string[] newlines = ["", "\n"];
+        private static readonly string[] postComments = ["", "// Same line Comment", "\n            // Final Comment on next line"];
 
         [Test]
         public void VerifyGetFixableDiagnosticIds()

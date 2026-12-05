@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -155,7 +154,7 @@ namespace NUnit.Analyzers.Tests.ClassicModelAssertUsage
         {
             var assertion = diagnosticIdsToAssertions[diagnosticId];
             var commaAndMessage = hasMessage
-                ? $",{Environment.NewLine}                \"message\""
+                ? ",\n                \"message\""
                 : string.Empty;
             var expectedDiagnostic = Verify.Diagnostic(diagnosticId);
 
@@ -186,7 +185,7 @@ namespace NUnit.Analyzers.Tests.ClassicModelAssertUsage
         {
             var assertion = diagnosticIdsToAssertions[diagnosticId];
             var commaAndMessage = hasMessage
-                ? $",{Environment.NewLine}                \"message\""
+                ? ",\n                \"message\""
                 : string.Empty;
             var expectedDiagnostic = Verify.Diagnostic(diagnosticId);
 
@@ -217,7 +216,7 @@ namespace NUnit.Analyzers.Tests.ClassicModelAssertUsage
             [ValueSource(nameof(diagnosticIds))] string diagnosticId,
             [Values] bool newlineBeforeClosingParen)
         {
-            var optionalNewline = newlineBeforeClosingParen ? $"{Environment.NewLine}            " : string.Empty;
+            var optionalNewline = newlineBeforeClosingParen ? "\n            " : string.Empty;
             var assertion = diagnosticIdsToAssertions[diagnosticId];
             var expectedDiagnostic = Verify.Diagnostic(diagnosticId);
 

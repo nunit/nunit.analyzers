@@ -1,4 +1,3 @@
-using System;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.Testing;
 using NUnit.Analyzers.Constants;
@@ -351,7 +350,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         public async Task CodeFixMaintainsReasonableTriviaWithEndOfLineClosingParen([Values] bool hasMessage)
         {
             var commaAndMessage = hasMessage
-                ? $",{Environment.NewLine}                \"message\""
+                ? ",\n                \"message\""
                 : string.Empty;
             var code = TestUtility.WrapInTestMethod($$"""
                         var actual = "abc";
@@ -373,7 +372,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         public async Task CodeFixMaintainsReasonableTriviaWithNewLineClosingParen([Values] bool hasMessage)
         {
             var commaAndMessage = hasMessage
-                ? $",{Environment.NewLine}                \"message\""
+                ? ",\n                \"message\""
                 : string.Empty;
             var code = TestUtility.WrapInTestMethod($$"""
                         var actual = "abc";
@@ -397,7 +396,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         [Test]
         public async Task CodeFixMaintainsReasonableTriviaWithAllArgumentsOnSameLine([Values] bool newlineBeforeClosingParen)
         {
-            var optionalNewline = newlineBeforeClosingParen ? $"{Environment.NewLine}            " : string.Empty;
+            var optionalNewline = newlineBeforeClosingParen ? "\n            " : string.Empty;
             var code = TestUtility.WrapInTestMethod($$"""
                         var actual = "abc";
                         Assert.That(

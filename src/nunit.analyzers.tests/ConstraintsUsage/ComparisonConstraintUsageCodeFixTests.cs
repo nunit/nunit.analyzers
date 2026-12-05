@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -156,7 +155,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
             [ValueSource(nameof(operatorTokens))] string operatorToken,
             [Values] bool newlineBeforeClosingParen)
         {
-            var optionalNewline = newlineBeforeClosingParen ? $"{Environment.NewLine}            " : string.Empty;
+            var optionalNewline = newlineBeforeClosingParen ? "\n            " : string.Empty;
             var constraint = operatorTokensToConstraints[operatorToken];
             var code = TestUtility.WrapInTestMethod($$"""
                         int actual = 5;

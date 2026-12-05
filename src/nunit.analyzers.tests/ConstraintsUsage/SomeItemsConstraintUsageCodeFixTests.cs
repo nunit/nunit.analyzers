@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.Testing;
@@ -154,7 +153,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         [Test]
         public async Task CodeFixMaintainsReasonableTriviaWithAllArgumentsOnSameLine([Values] bool newlineBeforeClosingParen)
         {
-            var optionalNewline = newlineBeforeClosingParen ? $"{Environment.NewLine}            " : string.Empty;
+            var optionalNewline = newlineBeforeClosingParen ? "\n            " : string.Empty;
             var testCode = TestUtility.WrapInTestMethod($$"""
                         ClassicAssert.IsFalse(
                             {|#0:new[] { 1, 2, 3 }.Contains(1)|}, "message"{{optionalNewline}});

@@ -183,7 +183,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         {
             var analyzerId = NegativeAssertDictionary[method][1];
             var suggestedConstraint = NegativeAssertDictionary[method][2];
-            var optionalNewline = newlineBeforeClosingParen ? $"{Environment.NewLine}            " : string.Empty;
+            var optionalNewline = newlineBeforeClosingParen ? "\n            " : string.Empty;
             var code = TestUtility.WrapInTestMethod($$"""
                         Assert.That(
                             {|#0:"abc".{{method}}("ab")|}, Is.False{{optionalNewline}});

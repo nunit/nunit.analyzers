@@ -107,6 +107,10 @@ namespace NUnit.Analyzers.UseAssertMultiple
                 }
             }
 
+            var options = await context.Document.GetOptionsAsync(context.CancellationToken).ConfigureAwait(false);
+            var newLine = options.GetOption(FormattingOptions.NewLine, LanguageNames.CSharp);
+            var newLineSyntax = SyntaxFactory.EndOfLine(newLine);
+
             var diagnostic = context.Diagnostics.First();
             bool supportedEnterMultipleScope = diagnostic.Properties[AnalyzerPropertyKeys.SupportsEnterMultipleScope] is not null;
             if (supportedEnterMultipleScope)
@@ -119,7 +123,7 @@ namespace NUnit.Analyzers.UseAssertMultiple
                                 SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfAssert),
                                 SyntaxFactory.IdentifierName(NUnitV4FrameworkConstants.NameOfEnterMultipleScope))),
                         SyntaxFactory.Block(statementsInsideAssertMultiple))
-                    .WithTrailingTrivia(SyntaxFactory.CarriageReturnLineFeed)
+                    .WithTrailingTrivia(newLineSyntax)
                     .WithAdditionalAnnotations(Formatter.Annotation);
 
                 RegisterCodeFix(WrapWithAssertEnterMultipleScope, usingAssertEnterMultipleScope);
@@ -146,7 +150,7 @@ namespace NUnit.Analyzers.UseAssertMultiple
                         {
                             SyntaxFactory.Argument(parenthesizedLambdaExpression)
                         }))))
-                .WithTrailingTrivia(SyntaxFactory.CarriageReturnLineFeed)
+                .WithTrailingTrivia(newLineSyntax)
                 .WithAdditionalAnnotations(Formatter.Annotation);
 
             RegisterCodeFix(WrapWithAssertMultiple, assertMultiple);

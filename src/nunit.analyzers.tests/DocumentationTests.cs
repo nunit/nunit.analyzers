@@ -217,8 +217,8 @@ namespace NUnit.Analyzers.Tests
         {
             var builder = new StringBuilder();
             const string headerRow = "| Id       | Title       | :mag: | :memo: | :bulb: |";
-            builder.AppendLine(headerRow)
-                   .AppendLine("| :--      | :--         | :--:  | :--:   | :--:   |");
+            builder.Append(headerRow).Append('\n')
+                   .Append("| :--      | :--         | :--:  | :--:   | :--:   |").Append('\n');
 
             var descriptors = DescriptorsWithDocs
                 .Select(x => x.Descriptor)
@@ -237,7 +237,7 @@ namespace NUnit.Analyzers.Tests
 
                 builder.Append($"| [{descriptor.Id}]({descriptor.HelpLinkUri}) ")
                        .Append($"| {EscapeTags(descriptor.Title)} | {enabledEmoji} ")
-                       .AppendLine($"| {severityEmoji} | {codefixEmoji} |");
+                       .Append($"| {severityEmoji} | {codefixEmoji} |").Append('\n');
             }
 
             var expected = builder.ToString();
@@ -251,8 +251,8 @@ namespace NUnit.Analyzers.Tests
         {
             var builder = new StringBuilder();
             const string headerRow = "| Id       | Title       | :mag: | :memo: | :bulb: |";
-            builder.AppendLine(headerRow)
-                   .AppendLine("| :--      | :--         | :--:  | :--:   | :--:   |");
+            builder.Append(headerRow).Append('\n')
+                   .Append("| :--      | :--         | :--:  | :--:   | :--:   |").Append('\n');
 
             var suppressors = SuppressorsWithDocs
                 .Distinct()
@@ -267,7 +267,7 @@ namespace NUnit.Analyzers.Tests
 
                 builder.Append($"| [{suppressor.Id}]({suppressor.HelpLinkUri}) ")
                        .Append($"| {EscapeTags(suppressor.Title)} | {enabledEmoji} ")
-                       .AppendLine($"| {severityEmoji} | {codefixEmoji} |");
+                       .Append($"| {severityEmoji} | {codefixEmoji} |").Append('\n');
             }
 
             var expected = builder.ToString();
