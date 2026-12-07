@@ -106,6 +106,7 @@ namespace NUnit.Analyzers.Constants
         internal const string DelegateUnnecessary = "NUnit2057";
         internal const string MisusedConstraints = "NUnit2058";
         internal const string TaskReturnShouldBeUsed = "NUnit2059";
+        internal const string DoNotUseNullForgivenessOperator = "NUnit2060";
 
         #endregion Assertion
 

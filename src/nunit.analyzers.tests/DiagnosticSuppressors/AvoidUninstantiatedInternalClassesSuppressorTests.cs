@@ -123,8 +123,11 @@ namespace NUnit.Analyzers.Tests.DiagnosticSuppressors
             string netAnalyzersPath = Path.Combine(PathHelper.GetNuGetPackageDirectory(),
                 "microsoft.codeanalysis.netanalyzers/8.0.0/analyzers/dotnet/cs/Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll");
             Assembly netAnalyzerAssembly = Assembly.LoadFrom(netAnalyzersPath);
-            Type analyzerType = netAnalyzerAssembly.GetType("Microsoft.CodeQuality.CSharp.Analyzers.Maintainability.CSharpAvoidUninstantiatedInternalClasses", true)!;
-            this.analyzer = (DiagnosticAnalyzer)Activator.CreateInstance(analyzerType)!;
+            Type? analyzerType = netAnalyzerAssembly.GetType("Microsoft.CodeQuality.CSharp.Analyzers.Maintainability.CSharpAvoidUninstantiatedInternalClasses", true);
+            Assert.That(analyzerType, Is.Not.Null, "Could not find the CSharpAvoidUninstantiatedInternalClasses analyzer type in the Microsoft.CodeAnalysis.CSharp.NetAnalyzers assembly.");
+            var instance = Activator.CreateInstance(analyzerType);
+            Assert.That(instance, Is.Not.Null, "Could not create an instance of the CSharpAvoidUninstantiatedInternalClasses analyzer type.");
+            this.analyzer = (DiagnosticAnalyzer)instance;
         }
 
         [Test]

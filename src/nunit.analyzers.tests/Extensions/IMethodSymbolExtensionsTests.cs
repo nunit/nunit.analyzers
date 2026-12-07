@@ -75,7 +75,10 @@ namespace NUnit.Analyzers.Tests.Extensions
 
             Assert.That(methodSymbol, Is.Not.Null, $"Cannot find symbol for {methodDeclaration.Identifier}");
 
+#pragma warning disable NUnit2060 // Replace null forgiveness operator (!) with Assert.That(value, Is.Not.Null)
+            // TODO: Implememnt
             return (methodSymbol!, rootCompilationAndModel.Compilation);
+#pragma warning restore NUnit2060 // Replace null forgiveness operator (!) with Assert.That(value, Is.Not.Null)
         }
     }
 }
