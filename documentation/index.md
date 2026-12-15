@@ -57,6 +57,7 @@ Rules which enforce structural requirements on the test code.
 | [NUnit1036](https://github.com/nunit/nunit.analyzers/tree/master/documentation/NUnit1036.md) | The value for 'from' must be less than 'to' when 'step' is positive | :white_check_mark: | :exclamation: | :x: |
 | [NUnit1037](https://github.com/nunit/nunit.analyzers/tree/master/documentation/NUnit1037.md) | The value for 'from' must be greater than 'to' when 'step' is negative | :white_check_mark: | :exclamation: | :x: |
 | [NUnit1038](https://github.com/nunit/nunit.analyzers/tree/master/documentation/NUnit1038.md) | The type of the attribute values doesn't match the parameter type | :white_check_mark: | :exclamation: | :x: |
+| [NUnit1039](https://github.com/nunit/nunit.analyzers/tree/master/documentation/NUnit1039.md) | OneTimeSetUp and OneTimeTearDown methods must be static with InstancePerTestCase | :white_check_mark: | :exclamation: | :x: |
 
 ## Assertion Rules (NUnit2001 - )
 
