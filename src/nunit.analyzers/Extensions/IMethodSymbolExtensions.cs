@@ -113,7 +113,12 @@ namespace NUnit.Analyzers.Extensions
         internal static bool IsInstancePerTestCaseFixture(this ITypeSymbol typeSymbol, Compilation compilation)
         {
             // Is there a FixtureLifeCycleAttribute?
-            AttributeData? fixtureLifeCycleAttribute = typeSymbol.GetAllAttributes().FirstOrDefault(x => x.IsFixtureLifeCycleAttribute(compilation));
+            AttributeData? fixtureLifeCycleAttribute = typeSymbol.GetAllAttributes()
+                .FirstOrDefault(x => x.IsFixtureLifeCycleAttribute(compilation));
+
+            fixtureLifeCycleAttribute ??= compilation.Assembly.GetAttributes()
+                .FirstOrDefault(x => x.IsFixtureLifeCycleAttribute(compilation));
+
             return fixtureLifeCycleAttribute is not null &&
                 fixtureLifeCycleAttribute.ConstructorArguments.Length == 1 &&
                 fixtureLifeCycleAttribute.ConstructorArguments[0] is TypedConstant typeConstant &&
