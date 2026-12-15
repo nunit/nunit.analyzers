@@ -1,6 +1,6 @@
 ﻿# NUnit Analyzers 4.16 - December 15, 2026
 
-This release of the NUnit Analyzers improves `NUnit2021  to allow comparisons between Tuple
+This release of the NUnit Analyzers improves `NUnit2021` to allow comparisons between Tuple
 and ValueTuple when targeting NUnit 5.1 or later.
 
 The release also introduces a new diagnostic, `NUnit1039`, which detects non-static `OneTimeSetUp` 
