@@ -1,4 +1,37 @@
-﻿# NUnit Analyzers 4.15 - September 12, 2026
+﻿# NUnit Analyzers 4.16 - December 15, 2026
+
+This release of the NUnit Analyzers improves `NUnit2021  to allow comparisons between Tuple
+and ValueTuple when targeting NUnit 5.1 or later.
+
+The release also introduces a new diagnostic, `NUnit1039`, which detects non-static `OneTimeSetUp` 
+and `OneTimeTearDown` methods when using the `InstancePerTestCase` lifecycle, including when 
+configured at the assembly level.
+
+On the technical side, @manfred-brands took on the massive task of migrating the entire test suite from
+Gu.Roslyn.Asserts to Microsoft.CodeAnalysis.CSharp.Analyzer.Testing.
+
+The release contains contributions from the following users (in alphabetical order):
+* @cbersch
+* @CoenraadS
+* @manfred-brands
+* @mikkelbu
+
+Issues Resolved
+
+Features and Enhancements
+* #1028 Relax NUnit2021 to allow comparisons between Tuple and ValueTuple
+* #629 Request: Analyzer to error when non-static OneTimeSetup is used with `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]`
+
+Bugs
+* #1032 TestFixtureShouldBeAbstract code fix for partial classes is wrong
+
+Tooling, Process, and Documentation
+* #1023 Bump cake.tool from 6.2.0 to 6.3.0
+* #1022 chore: bump version
+* #1015 Move from Gu.Roslyn.Asserts to Microsoft.CodeAnalysis.CSharp.Analyzer.Testing
+
+
+# NUnit Analyzers 4.15 - September 12, 2026
 
 This release of the NUnit Analyzers adds support for the new numeric types that will
 be supported in NUnit 5. The release also improves `NUnit1027` by inspecting base fixtures,
