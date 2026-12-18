@@ -70,11 +70,11 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
                         continue;
 
                     string typeName = arguments[1].ToString()!;
-                    shouldBeSuppressed = ShouldBeSuppressed(method, typeName, invocationExpression);
+                    shouldBeSuppressed = IfDeterminedToBeNotNull(method, typeName, invocationExpression);
                 }
                 else
                 {
-                    shouldBeSuppressed = ShouldBeSuppressed(node);
+                    shouldBeSuppressed = IfDeterminedToBeNotNull(node);
                 }
 
                 if (shouldBeSuppressed)
@@ -84,7 +84,7 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
             }
         }
 
-        private static bool ShouldBeSuppressed(SyntaxNode node)
+        internal static bool IfDeterminedToBeNotNull(SyntaxNode node)
         {
             if (node is ArgumentSyntax argument)
             {
@@ -146,7 +146,7 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
             return false;
         }
 
-        private static bool ShouldBeSuppressed(IMethodSymbol method, string nonMatchedParameterType, InvocationExpressionSyntax invocationExpression)
+        private static bool IfDeterminedToBeNotNull(IMethodSymbol method, string nonMatchedParameterType, InvocationExpressionSyntax invocationExpression)
         {
             var actualArguments = invocationExpression.ArgumentList.Arguments;
 
@@ -163,7 +163,7 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
                         // Verify all actual arguments match the constraint.
                         for (int j = i; j < actualArguments.Count; j++)
                         {
-                            if (!ShouldBeSuppressed(actualArguments[j]))
+                            if (!IfDeterminedToBeNotNull(actualArguments[j]))
                                 return false;
                         }
                     }
@@ -173,7 +173,7 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
                     if (parameterSymbol.Type is ITypeParameterSymbol typeParameter &&
                         typeParameter.Name == nonMatchedParameterType)
                     {
-                        if (!ShouldBeSuppressed(invocationExpression.ArgumentList.Arguments[i]))
+                        if (!IfDeterminedToBeNotNull(invocationExpression.ArgumentList.Arguments[i]))
                             return false;
                     }
                 }
@@ -302,7 +302,7 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
                         if (InvalidatedBy(assignmentExpression.Left.ToString(), possibleNullReference))
                         {
                             return IsKnownToBeNotNull(assignmentExpression.Right) ||
-                                ShouldBeSuppressed(assignmentExpression.Right);
+                                IfDeterminedToBeNotNull(assignmentExpression.Right);
                         }
                     }
                     else
@@ -322,7 +322,7 @@ namespace NUnit.Analyzers.DiagnosticSuppressors
                             ExpressionSyntax? initializer = variable.Initializer?.Value;
                             return initializer is not null &&
                                 (IsKnownToBeNotNull(initializer) ||
-                                ShouldBeSuppressed(initializer));
+                                IfDeterminedToBeNotNull(initializer));
                         }
                     }
 

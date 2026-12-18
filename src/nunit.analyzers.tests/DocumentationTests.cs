@@ -328,7 +328,11 @@ namespace NUnit.Analyzers.Tests
         }
 
         private static string ThisFileDirectory([System.Runtime.CompilerServices.CallerFilePath] string file = "")
-            => Path.GetDirectoryName(file)!;
+        {
+            string? directory = Path.GetDirectoryName(file);
+            Assert.That(directory, Is.Not.Null, $"Cannot get directory of file '{file}'");
+            return directory;
+        }
 
         public abstract class BaseInfo
         {

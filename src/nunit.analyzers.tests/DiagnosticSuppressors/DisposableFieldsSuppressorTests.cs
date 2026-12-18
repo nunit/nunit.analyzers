@@ -24,8 +24,11 @@ namespace NUnit.Analyzers.Tests.DiagnosticSuppressors
             string netAnalyzersPath = Path.Combine(PathHelper.GetNuGetPackageDirectory(),
                 "microsoft.codeanalysis.netanalyzers/8.0.0/analyzers/dotnet/cs/Microsoft.CodeAnalysis.NetAnalyzers.dll");
             Assembly netAnalyzerAssembly = Assembly.LoadFrom(netAnalyzersPath);
-            Type analyzerType = netAnalyzerAssembly.GetType("Microsoft.CodeQuality.Analyzers.ApiDesignGuidelines.TypesThatOwnDisposableFieldsShouldBeDisposableAnalyzer", true)!;
-            this.analyzer = (DiagnosticAnalyzer)Activator.CreateInstance(analyzerType)!;
+            Type? analyzerType = netAnalyzerAssembly.GetType("Microsoft.CodeQuality.Analyzers.ApiDesignGuidelines.TypesThatOwnDisposableFieldsShouldBeDisposableAnalyzer", true);
+            Assert.That(analyzerType, Is.Not.Null, "Could not find the TypesThatOwnDisposableFieldsShouldBeDisposableAnalyzer analyzer type in the Microsoft.CodeAnalysis.NetAnalyzers assembly.");
+            var instance = Activator.CreateInstance(analyzerType);
+            Assert.That(instance, Is.Not.Null, "Could not create an instance of the TypesThatOwnDisposableFieldsShouldBeDisposableAnalyzer analyzer type.");
+            this.analyzer = (DiagnosticAnalyzer)instance;
         }
 
         [Test]

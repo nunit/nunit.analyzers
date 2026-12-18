@@ -250,13 +250,16 @@ namespace NUnit.Analyzers.Tests.Helpers
             if (type.IsArray)
             {
                 // Unfortunately there is no way nullable knows that IsArray:true -> GetElementType:notnull
-                var elementType = GetTypeSymbol(compilation, type.GetElementType()!);
-                return compilation.CreateArrayTypeSymbol(elementType);
+                Type? elementType = type.GetElementType();
+                Assert.That(elementType, Is.Not.Null, $"Cannot get element type of array type '{type.FullName}'");
+                var elementTypeSymbol = GetTypeSymbol(compilation, elementType);
+                return compilation.CreateArrayTypeSymbol(elementTypeSymbol);
             }
 
             if (type.IsConstructedGenericType)
             {
-                var fullyQualifiedGenericTypeDefinition = type.GetGenericTypeDefinition().FullName!;
+                var fullyQualifiedGenericTypeDefinition = type.GetGenericTypeDefinition().FullName;
+                Assert.That(fullyQualifiedGenericTypeDefinition, Is.Not.Null, $"Cannot get fully qualified name of generic type definition for '{type.FullName}'");
                 var genericTypeDefinitionSymbol = compilation.GetTypeByMetadataName(fullyQualifiedGenericTypeDefinition);
                 Assert.That(genericTypeDefinitionSymbol, Is.Not.Null, $"Cannot find type '{fullyQualifiedGenericTypeDefinition}'");
                 var genericArgumentsSymbols = type.GetGenericArguments().Select(t => GetTypeSymbol(compilation, t)).ToArray();
@@ -264,7 +267,8 @@ namespace NUnit.Analyzers.Tests.Helpers
                 return genericTypeDefinitionSymbol.Construct(genericArgumentsSymbols);
             }
 
-            INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName(type.FullName!);
+            Assert.That(type.FullName, Is.Not.Null, $"Cannot get fully qualified name of type '{type.FullName}'");
+            INamedTypeSymbol? namedTypeSymbol = compilation.GetTypeByMetadataName(type.FullName);
             Assert.That(namedTypeSymbol, Is.Not.Null, $"Cannot find type '{type.FullName}'");
             return namedTypeSymbol;
         }
