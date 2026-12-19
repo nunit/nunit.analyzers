@@ -2,13 +2,13 @@
 
 ## Task result of method should be used
 
-| Topic    | Value
-| :--      | :--
-| Id       | NUnit2059
-| Severity | Error
-| Enabled  | True
-| Category | Assertion
-| Code     | [TaskReturnShouldBeUsedAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/TaskReturnShouldBeUsed/TaskReturnShouldBeUsedAnalyzer.cs)
+| Topic    | Value                                                                                                                                                               |
+| :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Id       | NUnit2059                                                                                                                                                           |
+| Severity | Error                                                                                                                                                               |
+| Enabled  | True                                                                                                                                                                |
+| Category | Assertion                                                                                                                                                           |
+| Code     | [TaskReturnShouldBeUsedAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/TaskReturnShouldBeUsed/TaskReturnShouldBeUsedAnalyzer.cs) |
 
 ## Description
 

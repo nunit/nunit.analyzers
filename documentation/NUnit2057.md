@@ -2,13 +2,13 @@
 
 ## Remove unnecessary lambda expression
 
-| Topic    | Value
-| :--      | :--
-| Id       | NUnit2057
-| Severity | Info
-| Enabled  | True
-| Category | Assertion
-| Code     | [DelegateUnnecessaryAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/DelegateUnnecessary/DelegateUnnecessaryAnalyzer.cs)
+| Topic    | Value                                                                                                                                                      |
+| :------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Id       | NUnit2057                                                                                                                                                  |
+| Severity | Info                                                                                                                                                       |
+| Enabled  | True                                                                                                                                                       |
+| Category | Assertion                                                                                                                                                  |
+| Code     | [DelegateUnnecessaryAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/DelegateUnnecessary/DelegateUnnecessaryAnalyzer.cs) |
 
 ## Description
 

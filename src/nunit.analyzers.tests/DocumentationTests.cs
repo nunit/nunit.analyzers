@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -215,10 +214,7 @@ namespace NUnit.Analyzers.Tests
         [TestCase(Categories.Style, 3)]
         public void EnsureThatAnalyzerIndexIsAsExpected(string category, int tableNumber)
         {
-            var builder = new StringBuilder();
-            const string headerRow = "| Id       | Title       | :mag: | :memo: | :bulb: |";
-            builder.AppendLine(headerRow)
-                   .AppendLine("| :--      | :--         | :--:  | :--:   | :--:   |");
+            var rows = CreateIndexRows();
 
             var descriptors = DescriptorsWithDocs
                 .Select(x => x.Descriptor)
@@ -235,24 +231,19 @@ namespace NUnit.Analyzers.Tests
                     ? ":white_check_mark:"
                     : ":x:";
 
-                builder.Append($"| [{descriptor.Id}]({descriptor.HelpLinkUri}) ")
-                       .Append($"| {EscapeTags(descriptor.Title)} | {enabledEmoji} ")
-                       .AppendLine($"| {severityEmoji} | {codefixEmoji} |");
+                rows.Add([$"[{descriptor.Id}]({descriptor.HelpLinkUri})", EscapeTags(descriptor.Title), enabledEmoji, severityEmoji, codefixEmoji]);
             }
 
-            var expected = builder.ToString();
+            var expected = FormatTable(rows) + Environment.NewLine;
             DumpIfRequested(expected);
-            var actual = GetTable(File.ReadAllText(Path.Combine(DocumentsPath, "index.md")), headerRow, tableNumber);
+            var actual = GetTable(File.ReadAllText(Path.Combine(DocumentsPath, "index.md")), "| Id ", tableNumber);
             Assert.That(actual, Is.EqualTo(expected));
         }
 
         [TestCase(2)]
         public void EnsureThatSuppressionIndexIsAsExpected(int tableNumber)
         {
-            var builder = new StringBuilder();
-            const string headerRow = "| Id       | Title       | :mag: | :memo: | :bulb: |";
-            builder.AppendLine(headerRow)
-                   .AppendLine("| :--      | :--         | :--:  | :--:   | :--:   |");
+            var rows = CreateIndexRows();
 
             var suppressors = SuppressorsWithDocs
                 .Distinct()
@@ -265,15 +256,38 @@ namespace NUnit.Analyzers.Tests
 
                 var codefixEmoji = ":x:";
 
-                builder.Append($"| [{suppressor.Id}]({suppressor.HelpLinkUri}) ")
-                       .Append($"| {EscapeTags(suppressor.Title)} | {enabledEmoji} ")
-                       .AppendLine($"| {severityEmoji} | {codefixEmoji} |");
+                rows.Add([$"[{suppressor.Id}]({suppressor.HelpLinkUri})", EscapeTags(suppressor.Title), enabledEmoji, severityEmoji, codefixEmoji]);
             }
 
-            var expected = builder.ToString();
+            var expected = FormatTable(rows) + Environment.NewLine;
             DumpIfRequested(expected);
-            var actual = GetTable(File.ReadAllText(Path.Combine(DocumentsPath, "index.md")), headerRow, tableNumber);
+            var actual = GetTable(File.ReadAllText(Path.Combine(DocumentsPath, "index.md")), "| Id ", tableNumber);
             Assert.That(actual, Is.EqualTo(expected));
+        }
+
+        private static List<string[]> CreateIndexRows() =>
+        [
+            ["Id", "Title", ":mag:", ":memo:", ":bulb:"],
+        ];
+
+        private static string FormatTable(IReadOnlyList<string[]> rows)
+        {
+            var widths = rows[0].Select((_, column) => rows.Max(row => row[column].Length)).ToArray();
+
+            // Only the icon columns in the index are centered.
+            var lines = rows.Select(row => FormatRow(row.Select(PadCell))).ToList();
+            lines.Insert(1, FormatRow(widths.Select((width, column) =>
+                column < 2 ? ":" + new string('-', width - 1) : ":" + new string('-', width - 2) + ":")));
+            return string.Join(Environment.NewLine, lines);
+
+            string PadCell(string value, int column)
+            {
+                var width = widths[column];
+                var left = column < 2 ? 0 : (width - value.Length) / 2;
+                return (new string(' ', left) + value).PadRight(width);
+            }
+
+            static string FormatRow(IEnumerable<string> cells) => "| " + string.Join(" | ", cells) + " |";
         }
 
         private static string GetTable(string doc, string headerRow, int tableNumber = 0)
@@ -380,23 +394,19 @@ namespace NUnit.Analyzers.Tests
 
             private static string CreateStub(DiagnosticAnalyzer analyzer, DiagnosticDescriptor descriptor)
             {
-                var builder = new StringBuilder();
-                builder.Append("| Code     | ");
-                builder.Append($"[{analyzer.GetType().Name}]({CodeFile.Find(analyzer.GetType()).Uri})");
-
-                var text = builder.ToString();
-                var stub = $$"""
+                return $$"""
                     # {{descriptor.Id}}
 
                     ## {{EscapeTags(descriptor.Title)}}
 
-                    | Topic    | Value
-                    | :--      | :--
-                    | Id       | {{descriptor.Id}}
-                    | Severity | {{descriptor.DefaultSeverity}}
-                    | Enabled  | {{(descriptor.IsEnabledByDefault ? "True" : "False")}}
-                    | Category | {{descriptor.Category}}
-                    | Code     | [<TYPENAME>](<URL>)
+                    {{FormatTable([
+                        ["Topic", "Value"],
+                        ["Id", descriptor.Id],
+                        ["Severity", descriptor.DefaultSeverity.ToString()],
+                        ["Enabled", descriptor.IsEnabledByDefault.ToString()],
+                        ["Category", descriptor.Category],
+                        ["Code", $"[{analyzer.GetType().Name}]({CodeFile.Find(analyzer.GetType()).Uri})"],
+                    ])}}
 
                     ## Description
 
@@ -450,8 +460,6 @@ namespace NUnit.Analyzers.Tests
                     ```
                     <!-- end generated config severity -->
                     """;
-
-                return Replace(stub, "| Code     | [<TYPENAME>](<URL>)", text);
             }
         }
 
@@ -491,23 +499,19 @@ namespace NUnit.Analyzers.Tests
 
             private static string CreateStub(DiagnosticSuppressor suppressor, SuppressionDescriptor descriptor)
             {
-                var builder = new StringBuilder();
-                builder.Append("| Code     | ");
-                builder.Append($"[{suppressor.GetType().Name}]({CodeFile.Find(suppressor.GetType()).Uri})");
-
-                var text = builder.ToString();
-                var stub = $$"""
+                return $$"""
                     # {{descriptor.Id}}
 
                     ## {{EscapeTags(descriptor.Justification)}}
 
-                    | Topic    | Value
-                    | :--      | :--
-                    | Id       | {{descriptor.Id}}
-                    | Severity | Info
-                    | Enabled  | True
-                    | Category | Suppressor
-                    | Code     | [<TYPENAME>](<URL>)
+                    {{FormatTable([
+                        ["Topic", "Value"],
+                        ["Id", descriptor.Id],
+                        ["Severity", "Info"],
+                        ["Enabled", "True"],
+                        ["Category", "Suppressor"],
+                        ["Code", $"[{suppressor.GetType().Name}]({CodeFile.Find(suppressor.GetType()).Uri})"],
+                    ])}}
 
                     ## Description
 
@@ -563,7 +567,6 @@ namespace NUnit.Analyzers.Tests
                     ```
                     <!-- end generated config severity -->
                     """;
-                return Replace(stub, "| Code     | [<TYPENAME>](<URL>)", text);
             }
         }
 

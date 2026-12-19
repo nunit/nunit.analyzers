@@ -2,13 +2,13 @@
 
 ## Class is an NUnit TestFixture or TestData source and is instantiated using reflection
 
-| Topic    | Value
-| :--      | :--
-| Id       | NUnit3003
-| Severity | Info
-| Enabled  | True
-| Category | Suppressor
-| Code     | [AvoidUninstantiatedInternalClassSuppressor](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/DiagnosticSuppressors/AvoidUninstantiatedInternalClassSuppressor.cs)
+| Topic    | Value                                                                                                                                                                                      |
+| :------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Id       | NUnit3003                                                                                                                                                                                  |
+| Severity | Info                                                                                                                                                                                       |
+| Enabled  | True                                                                                                                                                                                       |
+| Category | Suppressor                                                                                                                                                                                 |
+| Code     | [AvoidUninstantiatedInternalClassSuppressor](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/DiagnosticSuppressors/AvoidUninstantiatedInternalClassSuppressor.cs) |
 
 ## Description
 
