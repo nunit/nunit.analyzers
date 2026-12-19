@@ -2,13 +2,13 @@
 
 ## Non-delegate actual parameter
 
-| Topic    | Value
-| :--      | :--
-| Id       | NUnit2044
-| Severity | Error
-| Enabled  | True
-| Category | Assertion
-| Code     | [DelegateRequiredAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/DelegateRequired/DelegateRequiredAnalyzer.cs)
+| Topic    | Value                                                                                                                                             |
+| :------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Id       | NUnit2044                                                                                                                                         |
+| Severity | Error                                                                                                                                             |
+| Enabled  | True                                                                                                                                              |
+| Category | Assertion                                                                                                                                         |
+| Code     | [DelegateRequiredAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/DelegateRequired/DelegateRequiredAnalyzer.cs) |
 
 ## Description
 

@@ -2,13 +2,13 @@
 
 ## Wrong actual type used with ContainsConstraint
 
-| Topic    | Value
-| :--      | :--
-| Id       | NUnit2025
-| Severity | Hidden
-| Enabled  | False
-| Category | Assertion
-| Code     | [ContainsConstraintWrongActualTypeAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/ContainsConstraintWrongActualType/ContainsConstraintWrongActualTypeAnalyzer.cs)
+| Topic    | Value                                                                                                                                                                                                |
+| :------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Id       | NUnit2025                                                                                                                                                                                            |
+| Severity | Hidden                                                                                                                                                                                               |
+| Enabled  | False                                                                                                                                                                                                |
+| Category | Assertion                                                                                                                                                                                            |
+| Code     | [ContainsConstraintWrongActualTypeAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/ContainsConstraintWrongActualType/ContainsConstraintWrongActualTypeAnalyzer.cs) |
 
 ## Description
 

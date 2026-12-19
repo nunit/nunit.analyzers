@@ -2,13 +2,13 @@
 
 ## OneTimeSetUp and OneTimeTearDown methods must be static with InstancePerTestCase
 
-| Topic    | Value
-| :--      | :--
-| Id       | NUnit1039
-| Severity | Error
-| Enabled  | True
-| Category | Structure
-| Code     | [OneTimeSetUpTearDownMustBeStaticAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/OneTimeSetUpTearDownMustBeStatic/OneTimeSetUpTearDownMustBeStaticAnalyzer.cs)
+| Topic    | Value                                                                                                                                                                                             |
+| :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Id       | NUnit1039                                                                                                                                                                                         |
+| Severity | Error                                                                                                                                                                                             |
+| Enabled  | True                                                                                                                                                                                              |
+| Category | Structure                                                                                                                                                                                         |
+| Code     | [OneTimeSetUpTearDownMustBeStaticAnalyzer](https://github.com/nunit/nunit.analyzers/blob/master/src/nunit.analyzers/OneTimeSetUpTearDownMustBeStatic/OneTimeSetUpTearDownMustBeStaticAnalyzer.cs) |
 
 ## Description
 
