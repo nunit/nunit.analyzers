@@ -82,9 +82,9 @@ namespace NUnit.Analyzers.Tests.DiagnosticSuppressors
         {
             var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings($$"""
                     private string testName;
-                    private string nunitField;
+                    private string {|#0:nunitField|};
 
-                    public {|#0:TestClass|}(string name)
+                    public {|#1:TestClass|}(string name)
                     {
                         {{prefix}}testName = name;
                     }
@@ -103,7 +103,7 @@ namespace NUnit.Analyzers.Tests.DiagnosticSuppressors
 
             """);
 
-            await VerifySuppressionAsync(testCode, isSuppressed: true, kind: "field", name: "nunitField");
+            await VerifySuppressionAsync(testCode, isSuppressed: true, kind: "field", names: ["nunitField"], constructorLocation: 1);
         }
 
         [TestCase("SetUp", "")]
@@ -566,7 +566,7 @@ namespace NUnit.Analyzers.Tests.DiagnosticSuppressors
         private static Task VerifySuppressionAsync(string source, bool isSuppressed, string kind, string name, string? additionalConfiguration = null)
             => VerifySuppressionAsync(source, isSuppressed, kind, [name], additionalConfiguration);
 
-        private static async Task VerifySuppressionAsync(string source, bool isSuppressed, string kind, string[] names, string? additionalConfiguration = null)
+        private static async Task VerifySuppressionAsync(string source, bool isSuppressed, string kind, string[] names, string? additionalConfiguration = null, int? constructorLocation = null)
         {
             var test = new NUnitCSharpAnalyzerTest<NonNullableFieldOrPropertyIsUninitializedSuppressor>
             {
@@ -576,7 +576,9 @@ namespace NUnit.Analyzers.Tests.DiagnosticSuppressors
 
             for (int i = 0; i < names.Length; i++)
             {
+                // CS8618 also reports the member declaration when the primary location is the constructor.
                 test.ExpectedDiagnostics.Add(ExpectedDiagnostic
+                    .WithLocation(constructorLocation ?? i)
                     .WithLocation(i)
                     .WithArguments(kind, names[i])
                     .WithIsSuppressed(isSuppressed));
