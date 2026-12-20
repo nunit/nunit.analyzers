@@ -59,6 +59,45 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
             await Verify.VerifyAnalyzerAsync(testCode, isNotEqualToDiagnostic.WithLocation(0));
         }
 
+        [TestCase("GeneratedUnion")]
+        [TestCase("GeneratedUnion?")]
+        [TestCase("CustomUnion")]
+        public async Task AnalyzeWhenIsPatternUsedOnUnion(string type)
+        {
+            // The test compiler predates C# 15. Model the union markers and use an explicit
+            // pattern to produce the same IIsPatternOperation as a union type test.
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings($$"""
+                    public struct GeneratedUnion : System.Runtime.CompilerServices.IUnion
+                    {
+                        public object? Value { get; }
+                    }
+
+                    [System.Runtime.CompilerServices.Union]
+                    public class CustomUnion
+                    {
+                        public CustomUnion(string value) => Value = value;
+                        public object Value { get; }
+                    }
+
+                    public void Check({{type}} instance)
+                    {
+                        Assert.That({|#0:instance is { }|});
+                    }
+            """, """
+                namespace System.Runtime.CompilerServices
+                {
+                    public interface IUnion { object? Value { get; } }
+                    public class UnionAttribute : Attribute { }
+                }
+                """);
+
+#if NUNIT5
+            await Verify.VerifyAnalyzerAsync(testCode, isEqualToDiagnostic.WithLocation(0));
+#else
+            await Verify.VerifyAnalyzerAsync(testCode);
+#endif
+        }
+
         [Test]
         public async Task AnalyzeWhenEqualsInstanceMethodUsed()
         {
