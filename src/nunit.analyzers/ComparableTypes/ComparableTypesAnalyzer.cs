@@ -15,6 +15,7 @@ namespace NUnit.Analyzers.ComparableTypes
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public class ComparableTypesAnalyzer : BaseAssertionAnalyzer
     {
+        private static readonly Version firstNUnitVersionWithNativeIntegerComparison = new(5, 1);
         private static readonly Version firstNUnitVersionWithTupleAndValueTupleComparison = new(5, 1);
 
         private static readonly ImmutableHashSet<string> SupportedConstraints = ImmutableHashSet.Create(
@@ -109,6 +110,14 @@ namespace NUnit.Analyzers.ComparableTypes
 
         private static bool CanCompare(ITypeSymbol actualType, ITypeSymbol expectedType, Version nunitVersion, Compilation compilation)
         {
+            // NUnit compares native integers numerically even on .NET Framework, where they lack IComparable.
+            if (nunitVersion >= firstNUnitVersionWithNativeIntegerComparison &&
+                actualType.SpecialType == expectedType.SpecialType &&
+                actualType.SpecialType is SpecialType.System_IntPtr or SpecialType.System_UIntPtr)
+            {
+                return true;
+            }
+
             if (nunitVersion >= firstNUnitVersionWithTupleAndValueTupleComparison &&
                 CanCompareTupleAndValueTuple(actualType, expectedType, nunitVersion, compilation))
             {
