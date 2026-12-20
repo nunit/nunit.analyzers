@@ -59,6 +59,38 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
             await Verify.VerifyAnalyzerAsync(testCode, isNotEqualToDiagnostic.WithLocation(0));
         }
 
+        [TestCase("GeneratedUnion")]
+        [TestCase("GeneratedUnion?")]
+        public async Task AnalyzeWhenIsPatternUsedOnUnion(string type)
+        {
+            await VerifyUnionPatternAsync($$"""
+                    public union GeneratedUnion(string, int);
+
+                    public void Check({{type}} instance)
+                    {
+                        Assert.That({|#0:instance is string|});
+                    }
+            """);
+        }
+
+        [Test]
+        public async Task AnalyzeWhenIsPatternUsedOnCustomUnion()
+        {
+            await VerifyUnionPatternAsync("""
+                    [System.Runtime.CompilerServices.Union]
+                    public class CustomUnion
+                    {
+                        public CustomUnion(string value) => Value = value;
+                        public object Value { get; }
+                    }
+
+                    public void Check(CustomUnion instance)
+                    {
+                        Assert.That({|#0:instance is string|});
+                    }
+            """);
+        }
+
         [Test]
         public async Task AnalyzeWhenEqualsInstanceMethodUsed()
         {
@@ -421,6 +453,28 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
             """);
 
             await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        private static async Task VerifyUnionPatternAsync(string code)
+        {
+#if NETFRAMEWORK
+            const string unionTypes = """
+                namespace System.Runtime.CompilerServices
+                {
+                    public interface IUnion { object? Value { get; } }
+                    public class UnionAttribute : Attribute { }
+                }
+                """;
+#else
+            const string? unionTypes = null;
+#endif
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings(code, unionTypes);
+
+#if NUNIT5
+            await Verify.VerifyAnalyzerAsync(testCode, isEqualToDiagnostic.WithLocation(0));
+#else
+            await Verify.VerifyAnalyzerAsync(testCode);
+#endif
         }
     }
 }

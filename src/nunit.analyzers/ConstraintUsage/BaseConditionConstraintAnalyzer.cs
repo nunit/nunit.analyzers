@@ -30,6 +30,8 @@ namespace NUnit.Analyzers.ConstraintUsage
             NameOfAssertIsFalse
         ];
 
+        private static readonly Version firstNUnitVersionWithUnionSupport = new(5, 1);
+
         protected static bool IsRefStruct(IOperation operation)
         {
             return operation.Type?.TypeKind == TypeKind.Struct && operation.Type.IsRefLikeType;
@@ -56,7 +58,7 @@ namespace NUnit.Analyzers.ConstraintUsage
             throw new InvalidOperationException("You must override one of the 'GetDiagnosticData' versions");
         }
 
-        protected override void AnalyzeAssertInvocation(OperationAnalysisContext context, IInvocationOperation assertOperation)
+        protected override void AnalyzeAssertInvocation(Version nunitVersion, OperationAnalysisContext context, IInvocationOperation assertOperation)
         {
             var negated = false;
 
@@ -98,12 +100,33 @@ namespace NUnit.Analyzers.ConstraintUsage
 
             if (descriptor is not null && suggestedConstraint is not null)
             {
+                // C# matches against the union's contained value. Older NUnit constraints see the union itself.
+                if (nunitVersion < firstNUnitVersionWithUnionSupport &&
+                    unwrappedActual is IIsPatternOperation pattern && IsUnion(pattern.Value.Type))
+                {
+                    return;
+                }
+
                 var properties = ImmutableDictionary.CreateBuilder<string, string?>();
                 properties.Add(SuggestedConstraintString, suggestedConstraint);
                 properties.Add(SwapOperands, swapOperands.ToString());
                 var diagnostic = Diagnostic.Create(descriptor, actualOperation.Syntax.GetLocation(), properties.ToImmutable(), suggestedConstraint);
                 context.ReportDiagnostic(diagnostic);
             }
+        }
+
+        private static bool IsUnion(ITypeSymbol? type)
+        {
+            if (type is null)
+                return false;
+
+            if (type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+                type = ((INamedTypeSymbol)type).TypeArguments[0];
+
+            // Our Roslyn version predates ITypeSymbol.IsUnion. Source unions implement IUnion
+            // but their synthesized UnionAttribute is only visible after emission.
+            return type.Interfaces.Any(i => i.GetFullMetadataName() == "System.Runtime.CompilerServices.IUnion") ||
+                type.GetAttributes().Any(a => a.AttributeClass?.GetFullMetadataName() == "System.Runtime.CompilerServices.UnionAttribute");
         }
 
         private static bool IsPrefixNotOperation(IOperation operation, out IOperation operand)
