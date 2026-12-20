@@ -16,8 +16,10 @@ Methods that return a Task should have their results observed to ensure proper h
 
 ## Motivation
 
-In NUnit V5, the return type of `Assert.CatchAsync`, `Assert.ThrowsAsync` and `Assert.DoesNotThrowAsync`
-will change from `Exception?` to `Task<Exception?>`.
+In NUnit V5, the return type of `Assert.CatchAsync` and `Assert.ThrowsAsync` will change from
+`Exception?` to `Task<Exception?>`, and in a similar manner `Assert.DoesNotThrowAsync` will
+change from `void` to `Task`.
+
 This allows for better handling of asynchronous assertions,
 including proper propagation of exceptions and improved test readability.
 By returning a Task, these methods can be awaited,
