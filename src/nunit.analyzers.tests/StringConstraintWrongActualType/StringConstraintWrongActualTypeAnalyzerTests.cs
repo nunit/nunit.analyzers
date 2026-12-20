@@ -104,6 +104,64 @@ namespace NUnit.Analyzers.Tests.StringConstraintWrongActualType
             await Verify.VerifyAnalyzerAsync(testCode);
         }
 
+        [TestCase("ResolvableConstraintExpression")]
+        [TestCase("ConstraintExpression")]
+        public async Task ValidWhenPropertyPrefixIsFollowedByCustomExtensionMethod(string expressionType)
+        {
+            var testCode = TestUtility.WrapClassInNamespaceAndAddUsing($$"""
+                public static class ConstraintExtensions
+                {
+                    public static RegexConstraint EqualToANiceName(this {{expressionType}} expression)
+                    {
+                        return expression.Matches("John");
+                    }
+                }
+
+                public class Person
+                {
+                    public string Name { get; set; } = "John";
+                }
+
+                public class TestClass
+                {
+                    [Test]
+                    public void TestMethod()
+                    {
+                        var actual = new Person();
+                        Assert.That(actual, Has.Property(nameof(Person.Name)).EqualToANiceName());
+                    }
+                }
+            """, "using NUnit.Framework.Constraints;");
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
+        public async Task AnalyzeWhenNotPrefixIsFollowedByCustomExtensionMethod()
+        {
+            var testCode = TestUtility.WrapClassInNamespaceAndAddUsing("""
+                public static class ConstraintExtensions
+                {
+                    public static RegexConstraint MatchesANiceName(this ConstraintExpression expression)
+                    {
+                        return expression.Matches("John");
+                    }
+                }
+
+                public class TestClass
+                {
+                    [Test]
+                    public void TestMethod()
+                    {
+                        var actual = 1234;
+                        Assert.That(actual, {|#0:Does.Not.MatchesANiceName()|});
+                    }
+                }
+            """, "using NUnit.Framework.Constraints;");
+
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0).WithArguments("RegexConstraint", "int"));
+        }
+
         // The diagnostic message contains the name of the constraint type created by the constraint expression.
         private static string ConstraintTypeName(string stringConstraint)
         {

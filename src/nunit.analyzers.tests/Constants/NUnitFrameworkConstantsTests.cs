@@ -161,6 +161,7 @@ namespace NUnit.Analyzers.Tests.Constants
             (nameof(NUnitFrameworkConstants.FullNameOfSubstringConstraint), typeof(SubstringConstraint)),
             (nameof(NUnitFrameworkConstants.FullNameOfContainsConstraint), typeof(ContainsConstraint)),
             (nameof(NUnitFrameworkConstants.FullNameOfDelayedConstraint), typeof(DelayedConstraint)),
+            (nameof(NUnitFrameworkConstants.FullNameOfConstraintExpression), typeof(ConstraintExpression)),
             (nameof(NUnitFrameworkConstants.FullNameOfThrows), typeof(Throws)),
         ];
 

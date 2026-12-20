@@ -19,9 +19,14 @@ namespace NUnit.Analyzers.Extensions
 
         public static IOperation? GetInstance(this IOperation @this)
         {
+            // For an extension method on a constraint expression, e.g. 'Has.Property("Name").MyConstraint()',
+            // the instance is its 'this' argument.
             return @this switch
             {
                 IMemberReferenceOperation memberReference => memberReference.Instance,
+                IInvocationOperation { TargetMethod: { IsExtensionMethod: true } method } invocation
+                    when method.Parameters[0].Type.IsConstraintExpression()
+                    => invocation.GetArgumentOperation(method.Parameters[0].Name),
                 IInvocationOperation invocation => invocation.Instance,
                 _ => null
             };

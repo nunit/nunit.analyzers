@@ -61,6 +61,17 @@ namespace NUnit.Analyzers.Extensions
                     && @this.ContainingAssembly.Name == NUnitFrameworkConstants.NUnitFrameworkAssemblyName);
         }
 
+        internal static bool IsConstraintExpression(this ITypeSymbol? @this)
+        {
+            for (var current = @this; current is not null; current = current.BaseType)
+            {
+                if (current.GetFullMetadataName() == NUnitFrameworkConstants.FullNameOfConstraintExpression)
+                    return true;
+            }
+
+            return false;
+        }
+
         internal static bool IsType([NotNullWhen(true)] this ITypeSymbol? @this, string fullMetadataName, Compilation compilation)
         {
             var typeSymbol = compilation.GetTypeByMetadataName(fullMetadataName);

@@ -120,6 +120,7 @@ namespace NUnit.Analyzers.Constants
         public const string FullNameOfSubstringConstraint = "NUnit.Framework.Constraints.SubstringConstraint";
         public const string FullNameOfContainsConstraint = "NUnit.Framework.Constraints.ContainsConstraint";
         public const string FullNameOfDelayedConstraint = "NUnit.Framework.Constraints.DelayedConstraint";
+        public const string FullNameOfConstraintExpression = "NUnit.Framework.Constraints.ConstraintExpression";
         public const string FullNameOfThrows = "NUnit.Framework.Throws";
 
         public const string PrefixOfAllEqualToConstraints = "NUnit.Framework.Constraints.Equal";
