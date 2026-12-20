@@ -161,6 +161,36 @@ namespace NUnit.Analyzers.Tests.ComparableTypes
             await Verify.VerifyAnalyzerAsync(testCode);
         }
 
+        [TestCase("nint")]
+        [TestCase("nuint")]
+        [TestCase("IntPtr")]
+        [TestCase("UIntPtr")]
+        public async Task AnalyzeWhenComparingNativeIntegers(string type)
+        {
+            var testCode = TestUtility.WrapInTestMethod($$"""
+                        {{type}} actual = ({{type}})1;
+                        {{type}} expected = ({{type}})0;
+                        Assert.That(actual, Is.GreaterThanOrEqualTo({|#0:expected|}));
+            """);
+
+#if NETFRAMEWORK && !NUNIT5
+            await Verify.VerifyAnalyzerAsync(testCode, ComparableTypesDiagnostic);
+#else
+            await Verify.VerifyAnalyzerAsync(testCode);
+#endif
+        }
+
+        [Test]
+        public async Task AnalyzeWhenNativeIntegerComparedWithString()
+        {
+            var testCode = TestUtility.WrapInTestMethod("""
+                        nint actual = 1;
+                        Assert.That(actual, Is.LessThan({|#0:"2"|}));
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode, ComparableTypesDiagnostic);
+        }
+
         [Test]
         public async Task NoDiagnosticWhenSameEnumsProvided()
         {
