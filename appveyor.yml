@@ -4,7 +4,7 @@ init:
   - git config --global core.autocrlf true
 
 environment:
-  CLI_CHANNEL: 8.0
+  CLI_CHANNEL: 11.0
 
 install:
   - ps: $env:DOTNET_INSTALL_DIR = "$pwd\.dotnetsdk"

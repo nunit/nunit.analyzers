@@ -19,7 +19,7 @@
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <AnalysisMode>AllEnabledByDefault</AnalysisMode>
-    <AnalysisLevel>8</AnalysisLevel>
+    <AnalysisLevel>11</AnalysisLevel>
     <NoWarn>$(NoWarn);CA1014;CS1591</NoWarn>
   </PropertyGroup>
 
@@ -32,7 +32,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="StyleCop.Analyzers.Unstable" Version="1.2.0.556" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="8.0.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="11.0.100" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeStyle" Version="4.10.0" PrivateAssets="all" />
     <PackageReference Include="CSharpIsNullAnalyzer" Version="0.1.593" PrivateAssets="all" />
   </ItemGroup>
@@ -41,9 +41,9 @@
     <GenerateNullableAttributes>false</GenerateNullableAttributes>
   </PropertyGroup>
 
-  <!-- Get nullability information from .NET8.0 when compiling for non net8.0 targets -->
-  <ItemGroup Condition="'$(TargetFramework)' != 'net8.0'">
-    <PackageDownload Include="Microsoft.NETCore.App.Ref" Version="[8.0.0]" />
+  <!-- Get nullability information from .NET 11 when compiling for other targets -->
+  <ItemGroup Condition="'$(TargetFramework)' != 'net11.0'">
+    <PackageDownload Include="Microsoft.NETCore.App.Ref" Version="[11.0.0]" />
     <PackageReference Include="TunnelVisionLabs.ReferenceAssemblyAnnotator" Version="1.0.0-alpha.160" PrivateAssets="all" />
   </ItemGroup>
 

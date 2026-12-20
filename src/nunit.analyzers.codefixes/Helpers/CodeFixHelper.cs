@@ -144,7 +144,7 @@ namespace NUnit.Analyzers.Helpers
                 if (argumentSpecification < 0)
                 {
                     // No more formattable arguments, use remaining text.
-                    string text = formatSpecification.Substring(startIndex, formatSpecification.Length - startIndex);
+                    string text = formatSpecification.Substring(startIndex);
                     yield return SyntaxFactory.InterpolatedStringText(InterpolatedStringTextToken(text));
                     break;
                 }
