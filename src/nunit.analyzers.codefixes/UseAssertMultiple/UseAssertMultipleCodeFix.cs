@@ -107,6 +107,10 @@ namespace NUnit.Analyzers.UseAssertMultiple
                 }
             }
 
+            // Reuse the last assertion's line ending without copying any trailing comment.
+            var lineEnding = statementsInsideAssertMultiple.Last().GetTrailingTrivia()
+                .FirstOrDefault(trivia => trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+
             var diagnostic = context.Diagnostics.First();
             bool supportedEnterMultipleScope = diagnostic.Properties[AnalyzerPropertyKeys.SupportsEnterMultipleScope] is not null;
             if (supportedEnterMultipleScope)
@@ -118,9 +122,7 @@ namespace NUnit.Analyzers.UseAssertMultiple
                                 SyntaxKind.SimpleMemberAccessExpression,
                                 SyntaxFactory.IdentifierName(NUnitFrameworkConstants.NameOfAssert),
                                 SyntaxFactory.IdentifierName(NUnitV4FrameworkConstants.NameOfEnterMultipleScope))),
-                        SyntaxFactory.Block(statementsInsideAssertMultiple))
-                    .WithTrailingTrivia(SyntaxFactory.CarriageReturnLineFeed)
-                    .WithAdditionalAnnotations(Formatter.Annotation);
+                        SyntaxFactory.Block(statementsInsideAssertMultiple));
 
                 RegisterCodeFix(WrapWithAssertEnterMultipleScope, usingAssertEnterMultipleScope);
             }
@@ -145,14 +147,19 @@ namespace NUnit.Analyzers.UseAssertMultiple
                         SyntaxFactory.SeparatedList(new[]
                         {
                             SyntaxFactory.Argument(parenthesizedLambdaExpression)
-                        }))))
-                .WithTrailingTrivia(SyntaxFactory.CarriageReturnLineFeed)
-                .WithAdditionalAnnotations(Formatter.Annotation);
+                        }))));
 
             RegisterCodeFix(WrapWithAssertMultiple, assertMultiple);
 
             void RegisterCodeFix(string name, SyntaxNode assertMultiple)
             {
+                if (lineEnding != default)
+                {
+                    assertMultiple = assertMultiple.WithTrailingTrivia(lineEnding);
+                }
+
+                assertMultiple = assertMultiple.WithAdditionalAnnotations(Formatter.Annotation);
+
                 if (endOfLineTrivia is not null)
                 {
                     // Add the remembered blank line to go before the Assert.Multiple statement.

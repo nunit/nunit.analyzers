@@ -1,5 +1,7 @@
 using System;
 using System.Threading.Tasks;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Formatting;
 using Microsoft.CodeAnalysis.Testing;
 using NUnit.Analyzers.Constants;
 using NUnit.Analyzers.UseAssertMultiple;
@@ -26,8 +28,9 @@ namespace NUnit.Analyzers.Tests.UseAssertMultiple
             Assert.That(ids, Is.EquivalentTo(new[] { AnalyzerIdentifiers.UseAssertMultiple }));
         }
 
-        [Test]
-        public async Task VerifyIndependent()
+        [TestCase("\n")]
+        [TestCase("\r\n")]
+        public async Task VerifyIndependent(string newLine)
         {
             var code = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
                     public void TestMethod()
@@ -50,7 +53,7 @@ namespace NUnit.Analyzers.Tests.UseAssertMultiple
                     }
             """);
 
-            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode, UseAssertMultipleCodeFix.WrapWithAssertMultiple);
+            await VerifyAsync(fixedCode, UseAssertMultipleCodeFix.WrapWithAssertMultiple);
 
 #if NUNIT4
             fixedCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
@@ -65,8 +68,14 @@ namespace NUnit.Analyzers.Tests.UseAssertMultiple
                     }
             """);
 
-            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode, UseAssertMultipleCodeFix.WrapWithAssertEnterMultipleScope);
+            await VerifyAsync(fixedCode, UseAssertMultipleCodeFix.WrapWithAssertEnterMultipleScope);
 #endif
+
+            Task VerifyAsync(string expected, string fixTitle) =>
+                Verify.VerifyCodeFixAsync(WithLineEndings(code), expectedDiagnostic.WithLocation(0), WithLineEndings(expected), fixTitle,
+                    test => test.OptionsTransforms.Add(options => options.WithChangedOption(FormattingOptions.NewLine, LanguageNames.CSharp, newLine)));
+
+            string WithLineEndings(string text) => text.Replace("\r\n", "\n").Replace("\n", newLine);
         }
 
         [Test]
