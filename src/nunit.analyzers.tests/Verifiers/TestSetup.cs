@@ -40,7 +40,10 @@ namespace NUnit.Analyzers.Tests.Verifiers
 #if NETFRAMEWORK
             ReferenceAssemblies.NetFramework.Net472.Default;
 #else
-            ReferenceAssemblies.Net.Net80;
+            new ReferenceAssemblies(
+                "net11.0",
+                new PackageIdentity("Microsoft.NETCore.App.Ref", "11.0.0"),
+                System.IO.Path.Combine("ref", "net11.0"));
 #endif
 
         /// <summary>
@@ -53,7 +56,7 @@ namespace NUnit.Analyzers.Tests.Verifiers
             typeof(NUnit.Framework.Legacy.ClassicAssert).Assembly,
 #endif
 #if NETFRAMEWORK
-            // These types are part of the .NET 8 reference assemblies, but come from packages on .NET Framework.
+            // These types are part of the .NET 11 reference assemblies, but come from packages on .NET Framework.
             typeof(IAsyncDisposable).Assembly, // Microsoft.Bcl.AsyncInterfaces, also IAsyncEnumerable<T>
             typeof(ValueTask<>).Assembly, // System.Threading.Tasks.Extensions, needed by IAsyncEnumerable<T>
             typeof(Span<>).Assembly, // System.Memory
@@ -83,6 +86,10 @@ namespace NUnit.Analyzers.Tests.Verifiers
             // which would require every public member in the test code to be documented.
             var specificDiagnosticOptions = compilationOptions.SpecificDiagnosticOptions
                 .SetItem("CS1591", ReportDiagnostic.Suppress);
+#if !NETFRAMEWORK
+            // NUnit references an earlier System.Runtime than the .NET 11 reference assemblies.
+            specificDiagnosticOptions = specificDiagnosticOptions.SetItem("CS1701", ReportDiagnostic.Suppress);
+#endif
 
             return ((CSharpCompilationOptions)compilationOptions)
                 .WithNullableContextOptions(NullableContextOptions.Enable)

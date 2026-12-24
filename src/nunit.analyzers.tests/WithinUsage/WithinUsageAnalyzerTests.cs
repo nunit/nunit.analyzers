@@ -108,7 +108,12 @@ namespace NUnit.Analyzers.Tests.WithinUsage
                         IntPtr b = (IntPtr)50;
                         Assert.That(a, Is.EqualTo(b).{|#0:Within|}(0.1));
             """);
+#if NETFRAMEWORK
             await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0));
+#else
+            // Roslyn treats IntPtr as nint when targeting .NET 7 or later.
+            await Verify.VerifyAnalyzerAsync(testCode);
+#endif
         }
 
         [Test]

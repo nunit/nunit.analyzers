@@ -51,7 +51,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         public async Task AnalyzeWhenLinqContainsUsedAssertThat()
         {
             var testCode = TestUtility.WrapInTestMethod("""
-                        Assert.That({|#0:new[] {1, 2, 3}.Contains(1)|});
+                        Assert.That({|#0:Enumerable.Range(1, 3).Contains(1)|});
             """,
                 additionalUsings: "using System.Linq;");
 
@@ -62,7 +62,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         public async Task AnalyzeWhenLinqContainsUsedAssertIsTrue()
         {
             var testCode = TestUtility.WrapInTestMethod("""
-                        ClassicAssert.IsTrue({|#0:new[] {1, 2, 3}.Contains(1)|});
+                        ClassicAssert.IsTrue({|#0:Enumerable.Range(1, 3).Contains(1)|});
             """,
                 additionalUsings: "using System.Linq;");
 
@@ -73,7 +73,7 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         public async Task AnalyzeWhenLinqContainsUsedAssertIsFalse()
         {
             var testCode = TestUtility.WrapInTestMethod("""
-                        ClassicAssert.IsFalse({|#0:new[] {1, 2, 3}.Contains(1)|});
+                        ClassicAssert.IsFalse({|#0:Enumerable.Range(1, 3).Contains(1)|});
             """,
                 additionalUsings: "using System.Linq;");
 

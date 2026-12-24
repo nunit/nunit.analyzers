@@ -1,12 +1,13 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>NUnit.Analyzers.Tests</RootNamespace>
-    <TargetFrameworks>net8.0;net472</TargetFrameworks>
+    <TargetFrameworks>net11.0;net472</TargetFrameworks>
     <NUnitVersion Condition="'$(NUnitVersion)'==''">5</NUnitVersion>
     <!-- RS1035: Microsoft.CodeAnalysis.Testing transitively brings in Microsoft.CodeAnalysis.Analyzers,
          whose "banned API" rules are meant for analyzer/codefix implementations, not this test
          project (which legitimately does file IO/console/env access in its own test helpers). -->
-    <NoWarn>$(NoWarn);RS1035</NoWarn>
+    <!-- CA1515: Test fixtures can be public even when the test host is an executable. -->
+    <NoWarn>$(NoWarn);RS1035;CA1515</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(NUnitVersion)' >= '5'">
@@ -31,8 +32,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.1.0" />
-    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.1.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="4.14.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.14.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Analyzer.Testing" Version="1.1.4" ExcludeAssets="analyzers" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.CodeFix.Testing" Version="1.1.4" ExcludeAssets="analyzers" />
   </ItemGroup>
@@ -41,6 +42,11 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
     <PackageReference Include="System.Collections.Immutable" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <!-- Override the vulnerable transitive dependency from NuGet.Packaging. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
