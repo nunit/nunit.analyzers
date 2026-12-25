@@ -16,9 +16,9 @@ Using SomeItemsConstraint will lead to better assertion messages in case of fail
 
 ## Motivation
 
-Using `Does.Contain` (or `Does.Not.Contain`) constraint will lead to better assertion messages in case of failure,
-so this analyzer marks all usages of string `Contains` method where it is possible to replace
-with `Does.Contain` constraint.
+`Does.Contain` and `Does.Not.Contain` give more informative failure messages than a boolean assertion
+on a collection's `Contains` result. This rule also covers `Enumerable.Contains` and array calls that
+bind to `MemoryExtensions.Contains` in C# 14 and later.
 
 ```csharp
 [Test]

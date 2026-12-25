@@ -1,6 +1,8 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -35,7 +37,7 @@ namespace NUnit.Analyzers.ConstraintUsage
                 var argumentCount = invocationOperation.Arguments.Length;
 
                 if ((argumentCount == 1 && IsCollectionContains(symbol))
-                    || (argumentCount == 2 && IsLinqContains(symbol)))
+                    || (argumentCount == 2 && IsExtensionContains(invocationOperation)))
                 {
                     var suggestedConstraint = negated ? DoesNotContain : DoesContain;
                     return (descriptor, suggestedConstraint);
@@ -45,11 +47,21 @@ namespace NUnit.Analyzers.ConstraintUsage
             return (null, null);
         }
 
-        private static bool IsLinqContains(IMethodSymbol methodSymbol)
+        private static bool IsExtensionContains(IInvocationOperation invocation)
         {
-            return methodSymbol.IsExtensionMethod
-               && methodSymbol.Name == "Contains"
-               && methodSymbol.ContainingType.GetFullMetadataName() == typeof(System.Linq.Enumerable).FullName;
+            var method = invocation.TargetMethod;
+            if (!method.IsExtensionMethod || method.Name != "Contains")
+                return false;
+
+            var containingType = method.ContainingType.GetFullMetadataName();
+            if (containingType == typeof(Enumerable).FullName)
+                return true;
+
+            // C# 14 can implicitly convert an array to a span for Contains.
+            // Assert.That can take the original array, but cannot take a span.
+            return containingType == typeof(MemoryExtensions).FullName
+                && invocation.Arguments.Any(a => a.Parameter?.Ordinal == 0
+                    && a.Value is IConversionOperation { IsImplicit: true, Operand.Type: IArrayTypeSymbol });
         }
 
         private static bool IsCollectionContains(IMethodSymbol methodSymbol)
