@@ -28,6 +28,7 @@ namespace NUnit.Analyzers.Constants
         public const string NameOfIsNaN = "NaN";
         public const string NameOfIsEmpty = "Empty";
         public const string NameOfIsInstanceOf = "InstanceOf";
+        public const string NameOfIsTypeOf = "TypeOf";
         public const string NameOfIsAssignableFrom = "AssignableFrom";
         public const string NameOfIsAll = "All";
         public const string NameOfIsUnique = "Unique";
