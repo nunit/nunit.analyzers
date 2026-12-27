@@ -13,7 +13,7 @@ using NUnit.Analyzers.Operations;
 namespace NUnit.Analyzers.ComparableTypes
 {
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
-    public class ComparableTypesAnalyzer : BaseAssertionAnalyzer
+    public class ComparableTypesAnalyzer : BaseAssertionAnalyzer<NUnitNumericTypes>
     {
         private static readonly Version firstNUnitVersionWithNativeIntegerComparison = new(5, 1);
         private static readonly Version firstNUnitVersionWithTupleAndValueTupleComparison = new(5, 1);
@@ -43,8 +43,13 @@ namespace NUnit.Analyzers.ComparableTypes
         public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
             ImmutableArray.Create(comparableTypesDescriptor, comparableOnObjectDescriptor);
 
-        protected override void AnalyzeAssertInvocation(Version nunitVersion, OperationAnalysisContext context, IInvocationOperation assertOperation)
+        protected override NUnitNumericTypes GetAdditionalInfoAtCompilationStart(Compilation compilation) => new(compilation);
+
+        protected override void AnalyzeAssertInvocation(Version nunitVersion, NUnitNumericTypes? info, OperationAnalysisContext context, IInvocationOperation assertOperation)
         {
+            if (nunitVersion < NUnitNumericTypes.FirstVersionWithExtendedNumericComparison)
+                info = null;
+
             if (!AssertHelper.TryGetActualAndConstraintOperations(assertOperation,
                 out var actualOperation, out var constraintExpression))
             {
@@ -98,7 +103,8 @@ namespace NUnit.Analyzers.ComparableTypes
                         expectedOperation.Syntax.GetLocation(),
                         constraintMethod.Name));
                 }
-                else if (!CanCompare(actualType, expectedType, nunitVersion, context.Compilation))
+                else if (info?.CanCompareWithAdditionalNumericType(actualType, expectedType) != true &&
+                    !CanCompare(actualType, expectedType, nunitVersion, context.Compilation))
                 {
                     context.ReportDiagnostic(Diagnostic.Create(
                         comparableTypesDescriptor,

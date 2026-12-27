@@ -14,7 +14,10 @@ namespace NUnit.Analyzers.Tests.EqualToIncompatibleTypes
 
         private static readonly string[] NumericTypes =
         [
-            "decimal", "double", "float", "int", "uint", "long", "ulong", "short", "ushort"
+            "decimal", "double", "float", "int", "uint", "long", "ulong", "short", "ushort",
+#if NUNIT5 && !NETFRAMEWORK
+            "Int128", "UInt128", "Half",
+#endif
         ];
 
         [Test]
@@ -487,13 +490,72 @@ namespace NUnit.Analyzers.Tests.EqualToIncompatibleTypes
             [ValueSource(nameof(NumericTypes))] string expectedType)
         {
             var testCode = TestUtility.WrapInTestMethod($$"""
-                        {{actualType}} actual = 1;
-                        {{expectedType}} expected = 1;
+                        var actual = ({{actualType}})1;
+                        var expected = ({{expectedType}})1;
                         Assert.That(actual, Is.EqualTo(expected));
             """);
 
             await Verify.VerifyAnalyzerAsync(testCode);
         }
+
+#if !NETFRAMEWORK
+        [Test]
+        public async Task AnalyzeHalfComparedWithDoubleWithTolerance()
+        {
+            var testCode = TestUtility.WrapInTestMethod("""
+                        Assert.That((Half)0.1, Is.EqualTo({|#0:0.1|}).Within(0.001));
+            """);
+
+#if NUNIT5
+            await Verify.VerifyAnalyzerAsync(testCode);
+#else
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0));
+#endif
+        }
+
+        [TestCase("(Int128)42", "42")]
+        [TestCase("(UInt128)38", "38")]
+        [TestCase("(Half)1.5", "1.5")]
+        public async Task AnalyzeWhenNumericTypeComparedWithComparableNumeric(
+            string actual,
+            string expected)
+        {
+            var testCode = TestUtility.WrapInTestMethod($$"""
+                        Assert.That({{actual}}, Is.EqualTo({|#0:{{expected}}|}));
+            """);
+
+#if NUNIT5
+            await Verify.VerifyAnalyzerAsync(testCode);
+#else
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0));
+#endif
+        }
+
+        [TestCase("Int128")]
+        [TestCase("UInt128")]
+        [TestCase("Half")]
+        public async Task AnalyzeWhenNumericTypeComparedWithString(string type)
+        {
+            var testCode = TestUtility.WrapInTestMethod($$"""
+                        Assert.That(({{type}})1, Is.EqualTo({|#0:"2"|}));
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0));
+        }
+
+#if NUNIT5
+        [Test]
+        public async Task NoDiagnosticForArraysAndTuplesWithMixedNumericTypes()
+        {
+            var testCode = TestUtility.WrapInTestMethod("""
+                        Assert.That(new Int128?[] { 42 }, Is.EqualTo(new[] { 42 }));
+                        Assert.That(((UInt128)42, (Half)1.5), Is.EqualTo((42, 1.5)));
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+#endif
+#endif
 
         [Test]
         public async Task NoDiagnosticForCharAndInt()

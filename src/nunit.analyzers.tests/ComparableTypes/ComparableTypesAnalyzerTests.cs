@@ -10,7 +10,10 @@ namespace NUnit.Analyzers.Tests.ComparableTypes
     {
         private static readonly string[] NumericTypes =
         [
-            "decimal", "double", "float", "int", "uint", "long", "ulong", "short", "ushort"
+            "decimal", "double", "float", "int", "uint", "long", "ulong", "short", "ushort",
+#if NUNIT5 && !NETFRAMEWORK
+            "Int128", "UInt128", "Half",
+#endif
         ];
 
         private static readonly DiagnosticResult ComparableTypesDiagnosticBase = Verify.Diagnostic(AnalyzerIdentifiers.ComparableTypes);
@@ -153,13 +156,43 @@ namespace NUnit.Analyzers.Tests.ComparableTypes
             [ValueSource(nameof(NumericTypes))] string expectedType)
         {
             var testCode = TestUtility.WrapInTestMethod($$"""
-                        {{actualType}} actual = 1;
-                        {{expectedType}} expected = 1;
+                        var actual = ({{actualType}})1;
+                        var expected = ({{expectedType}})1;
                         Assert.That(actual, Is.LessThanOrEqualTo(expected));
             """);
 
             await Verify.VerifyAnalyzerAsync(testCode);
         }
+
+#if !NETFRAMEWORK
+        [TestCase("Int128")]
+        [TestCase("UInt128")]
+        [TestCase("Half")]
+        public async Task AnalyzeWhenNumericTypeComparedWithLong(string type)
+        {
+            var testCode = TestUtility.WrapInTestMethod($$"""
+                        Assert.That({{type}}.MaxValue, Is.GreaterThan({|#0:1L|}));
+            """);
+
+#if NUNIT5
+            await Verify.VerifyAnalyzerAsync(testCode);
+#else
+            await Verify.VerifyAnalyzerAsync(testCode, ComparableTypesDiagnostic);
+#endif
+        }
+
+        [TestCase("Int128")]
+        [TestCase("UInt128")]
+        [TestCase("Half")]
+        public async Task AnalyzeWhenNumericTypeComparedWithString(string type)
+        {
+            var testCode = TestUtility.WrapInTestMethod($$"""
+                        Assert.That(({{type}})1, Is.LessThan({|#0:"2"|}));
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode, ComparableTypesDiagnostic);
+        }
+#endif
 
         [TestCase("nint")]
         [TestCase("nuint")]
