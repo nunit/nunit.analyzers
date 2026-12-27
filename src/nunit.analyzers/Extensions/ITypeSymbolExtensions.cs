@@ -143,6 +143,13 @@ namespace NUnit.Analyzers.Extensions
             => typeSymbol.TypeKind == TypeKind.TypeParameter &&
                (typeSymbol as ITypeParameterSymbol)?.DeclaringMethod is not null;
 
+        internal static bool CanBeUsedAsTypeArgument(this ITypeSymbol type) =>
+            !type.IsStatic && !type.IsRefLikeType
+            && type.SpecialType != SpecialType.System_Void
+            && type.TypeKind is not (TypeKind.Pointer or TypeKind.FunctionPointer)
+            && type is not INamedTypeSymbol { IsUnboundGenericType: true }
+            && !HasUnresolvedStaticMembers(type);
+
         internal static bool IsAwaitable(this ITypeSymbol @this,
             [NotNullWhen(true)] out ITypeSymbol? returnType)
         {
@@ -278,6 +285,29 @@ namespace NUnit.Analyzers.Extensions
         internal static bool IsDisposable(this string fullName)
         {
             return fullName is "System.IDisposable" or "System.IAsyncDisposable";
+        }
+
+        private static bool HasUnresolvedStaticMembers(ITypeSymbol type)
+        {
+            if (type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } iface)
+                return false;
+
+            // CS8920 requires a most specific implementation, including for inherited accessors.
+            foreach (var current in iface.AllInterfaces.Add(iface))
+            {
+                foreach (var member in current.GetMembers())
+                {
+                    if (member is IMethodSymbol { IsStatic: true } method
+                        && (method.IsAbstract || method.IsVirtual)
+                        && method.ExplicitInterfaceImplementations.IsEmpty
+                        && iface.FindImplementationForInterfaceMember(method) is null)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
     }
 }

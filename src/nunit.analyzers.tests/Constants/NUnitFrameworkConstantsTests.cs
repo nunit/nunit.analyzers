@@ -39,6 +39,7 @@ namespace NUnit.Analyzers.Tests.Constants
             (nameof(NUnitFrameworkConstants.NameOfIsNaN), nameof(Is.NaN)),
             (nameof(NUnitFrameworkConstants.NameOfIsEmpty), nameof(Is.Empty)),
             (nameof(NUnitFrameworkConstants.NameOfIsInstanceOf), nameof(Is.InstanceOf)),
+            (nameof(NUnitFrameworkConstants.NameOfIsTypeOf), nameof(Is.TypeOf)),
             (nameof(NUnitFrameworkConstants.NameOfIsAssignableFrom), nameof(Is.AssignableFrom)),
             (nameof(NUnitFrameworkConstants.NameOfIsAll), nameof(Is.All)),
             (nameof(NUnitFrameworkConstants.NameOfIsUnique), nameof(Is.Unique)),
