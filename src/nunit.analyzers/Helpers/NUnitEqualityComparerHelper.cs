@@ -19,6 +19,7 @@ namespace NUnit.Analyzers.Helpers
             ITypeSymbol? actualType,
             ITypeSymbol? expectedType,
             Compilation compilation,
+            NUnitNumericTypes? numericTypes = null,
             ImmutableHashSet<(ITypeSymbol, ITypeSymbol)>? checkedTypes = null)
         {
             if (actualType is null
@@ -45,7 +46,7 @@ namespace NUnit.Analyzers.Helpers
             }
 
             // Numeric conversion
-            if (conversion.IsNumeric)
+            if (conversion.IsNumeric || numericTypes?.CanCompareWithAdditionalNumericType(actualType, expectedType) == true)
                 return true;
 
             // Protection against possible infinite recursion
@@ -69,7 +70,7 @@ namespace NUnit.Analyzers.Helpers
                     return namedActualType.TypeArguments.Length == namedExpectedType.TypeArguments.Length
                         && Enumerable.Range(0, namedActualType.TypeArguments.Length).All(i =>
                             CanBeEqual(namedActualType.TypeArguments[i], namedExpectedType.TypeArguments[i],
-                                compilation, checkedTypes));
+                                compilation, numericTypes, checkedTypes));
                 }
 
                 // ValueTuples
@@ -78,7 +79,7 @@ namespace NUnit.Analyzers.Helpers
                     return namedActualType.TupleElements.Length == namedActualType.TupleElements.Length
                         && Enumerable.Range(0, namedActualType.TupleElements.Length).All(i =>
                             CanBeEqual(namedActualType.TupleElements[i].Type, namedExpectedType.TupleElements[i].Type,
-                                compilation, checkedTypes));
+                                compilation, numericTypes, checkedTypes));
                 }
 
                 // Dictionaries
@@ -90,15 +91,15 @@ namespace NUnit.Analyzers.Helpers
                     var keysConversion = compilation.ClassifyConversion(actualKeyType, expectedKeyType);
                     var keysMatching = keysConversion.IsIdentity || keysConversion.IsReference;
 
-                    return keysMatching && CanBeEqual(actualValueType, expectedValueType, compilation, checkedTypes);
+                    return keysMatching && CanBeEqual(actualValueType, expectedValueType, compilation, numericTypes, checkedTypes);
                 }
 
                 // KeyValuePairs
                 if (IsKeyValuePair(namedActualType, actualFullName, out actualKeyType, out actualValueType)
                     && IsKeyValuePair(namedExpectedType, expectedFullName, out expectedKeyType, out expectedValueType))
                 {
-                    return CanBeEqual(actualKeyType, expectedKeyType, compilation, checkedTypes)
-                        && CanBeEqual(actualValueType, expectedValueType, compilation, checkedTypes);
+                    return CanBeEqual(actualKeyType, expectedKeyType, compilation, numericTypes, checkedTypes)
+                        && CanBeEqual(actualValueType, expectedValueType, compilation, numericTypes, checkedTypes);
                 }
 
                 // Uri.Equals(string) works, but not string.Equals(Uri)
@@ -116,7 +117,7 @@ namespace NUnit.Analyzers.Helpers
                     return true;
                 }
 
-                if (CanBeEqual(actualElementType, expectedElementType, compilation, checkedTypes))
+                if (CanBeEqual(actualElementType, expectedElementType, compilation, numericTypes, checkedTypes))
                 {
                     return true;
                 }

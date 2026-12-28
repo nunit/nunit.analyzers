@@ -11,7 +11,7 @@ using NUnit.Analyzers.Operations;
 namespace NUnit.Analyzers.EqualToIncompatibleTypes
 {
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
-    public class EqualToIncompatibleTypesAnalyzer : BaseAssertionAnalyzer
+    public class EqualToIncompatibleTypesAnalyzer : BaseAssertionAnalyzer<NUnitNumericTypes>
     {
         private static readonly DiagnosticDescriptor descriptor = DiagnosticDescriptorCreator.Create(
             id: AnalyzerIdentifiers.EqualToIncompatibleTypes,
@@ -23,8 +23,13 @@ namespace NUnit.Analyzers.EqualToIncompatibleTypes
 
         public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(descriptor);
 
-        protected override void AnalyzeAssertInvocation(OperationAnalysisContext context, IInvocationOperation assertOperation)
+        protected override NUnitNumericTypes GetAdditionalInfoAtCompilationStart(Compilation compilation) => new(compilation);
+
+        protected override void AnalyzeAssertInvocation(Version nunitVersion, NUnitNumericTypes? info, OperationAnalysisContext context, IInvocationOperation assertOperation)
         {
+            if (nunitVersion < NUnitNumericTypes.FirstVersionWithExtendedNumericComparison)
+                info = null;
+
             IOperation? actualOperation;
             IOperation? expectedOperation;
 
@@ -34,7 +39,8 @@ namespace NUnit.Analyzers.EqualToIncompatibleTypes
                 actualOperation = assertOperation.GetArgumentOperation(NUnitFrameworkConstants.NameOfActualParameter);
                 expectedOperation = assertOperation.GetArgumentOperation(NUnitFrameworkConstants.NameOfExpectedParameter);
 
-                CheckActualVsExpectedOperation(context, actualOperation, expectedOperation);
+                if (actualOperation is not null && expectedOperation is not null)
+                    CheckActualVsExpectedOperation(context, AssertHelper.GetUnwrappedActualType(actualOperation), expectedOperation, info);
             }
             else
             {
@@ -132,30 +138,24 @@ namespace NUnit.Analyzers.EqualToIncompatibleTypes
 
                     if (expectedOperation is not null)
                     {
-                        CheckActualVsExpectedOperation(context, actualType, expectedOperation);
+                        CheckActualVsExpectedOperation(context, actualType, expectedOperation, info);
                     }
                 }
             }
         }
 
-        private static void CheckActualVsExpectedOperation(OperationAnalysisContext context, IOperation? actualOperation, IOperation? expectedOperation)
-        {
-            if (actualOperation is null || expectedOperation is null)
-                return;
-
-            ITypeSymbol? actualType = AssertHelper.GetUnwrappedActualType(actualOperation);
-
-            CheckActualVsExpectedOperation(context, actualType, expectedOperation);
-        }
-
-        private static void CheckActualVsExpectedOperation(OperationAnalysisContext context, ITypeSymbol? actualType, IOperation expectedOperation)
+        private static void CheckActualVsExpectedOperation(
+            OperationAnalysisContext context,
+            ITypeSymbol? actualType,
+            IOperation expectedOperation,
+            NUnitNumericTypes? numericTypes)
         {
             ITypeSymbol? expectedType = expectedOperation.Type;
 
             if (actualType is null || expectedType is null)
                 return;
 
-            if (!NUnitEqualityComparerHelper.CanBeEqual(actualType, expectedType, context.Compilation))
+            if (!NUnitEqualityComparerHelper.CanBeEqual(actualType, expectedType, context.Compilation, numericTypes))
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     descriptor,

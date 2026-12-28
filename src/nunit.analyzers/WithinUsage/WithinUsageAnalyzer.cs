@@ -13,7 +13,7 @@ using NUnit.Analyzers.Helpers;
 namespace NUnit.Analyzers.WithinUsage
 {
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
-    public class WithinUsageAnalyzer : BaseAssertionAnalyzer<WithinUsageAnalyzer.AdditionalNumericTypes>
+    public class WithinUsageAnalyzer : BaseAssertionAnalyzer<NUnitNumericTypes>
     {
         private static readonly string[] SupportedIsMethods =
         [
@@ -34,18 +34,11 @@ namespace NUnit.Analyzers.WithinUsage
 
         public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(descriptor);
 
-        protected override AdditionalNumericTypes GetAdditionalInfoAtCompilationStart(Compilation compilation)
-        {
-            INamedTypeSymbol? halfType = compilation.GetTypeByMetadataName("System.Half");
-            INamedTypeSymbol? int128Type = compilation.GetTypeByMetadataName("System.Int128");
-            INamedTypeSymbol? uint128Type = compilation.GetTypeByMetadataName("System.UInt128");
+        protected override NUnitNumericTypes GetAdditionalInfoAtCompilationStart(Compilation compilation) => new(compilation);
 
-            return new AdditionalNumericTypes(halfType, int128Type, uint128Type);
-        }
-
-        protected override void AnalyzeAssertInvocation(Version nunitVersion, AdditionalNumericTypes? info, OperationAnalysisContext context, IInvocationOperation assertOperation)
+        protected override void AnalyzeAssertInvocation(Version nunitVersion, NUnitNumericTypes? info, OperationAnalysisContext context, IInvocationOperation assertOperation)
         {
-            if (nunitVersion.Major < 5)
+            if (nunitVersion < NUnitNumericTypes.FirstVersionWithExtendedNumericComparison)
                 info = null;
 
             if (!AssertHelper.TryGetActualAndConstraintOperations(assertOperation, out _, out var constraintExpression))
@@ -85,7 +78,7 @@ namespace NUnit.Analyzers.WithinUsage
             }
         }
 
-        private static bool IsTypeSupported(ITypeSymbol type, AdditionalNumericTypes? additionalNumericTypes, HashSet<ITypeSymbol>? checkedTypes)
+        private static bool IsTypeSupported(ITypeSymbol type, NUnitNumericTypes? additionalNumericTypes, HashSet<ITypeSymbol>? checkedTypes)
         {
             // Protection against possible infinite recursion
             checkedTypes ??= new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
@@ -93,18 +86,8 @@ namespace NUnit.Analyzers.WithinUsage
                 return false;
 
             // Allowed - numeric or date types
-            if (type.SpecialType == SpecialType.System_Decimal ||
-                type.SpecialType == SpecialType.System_Double ||
-                type.SpecialType == SpecialType.System_Single ||
-                /* type.SpecialType == SpecialType.System_Char ||  // Exception has separate comparision */
-                type.SpecialType == SpecialType.System_Byte ||
-                type.SpecialType == SpecialType.System_SByte ||
-                type.SpecialType == SpecialType.System_Int16 ||
-                type.SpecialType == SpecialType.System_Int32 ||
-                type.SpecialType == SpecialType.System_Int64 ||
-                type.SpecialType == SpecialType.System_UInt16 ||
-                type.SpecialType == SpecialType.System_UInt32 ||
-                type.SpecialType == SpecialType.System_UInt64 ||
+            if (NUnitNumericTypes.IsStandardNumericType(type) ||
+                additionalNumericTypes?.IsAdditionalNumericType(type) == true ||
                 type.SpecialType == SpecialType.System_DateTime)
             {
                 return true;
@@ -121,9 +104,6 @@ namespace NUnit.Analyzers.WithinUsage
 
             if (type.TypeKind == TypeKind.Enum)
                 return false;
-
-            if (additionalNumericTypes is not null && additionalNumericTypes.IsTypeSupported(type))
-                return true;
 
             if (type is IArrayTypeSymbol arrayType && IsTypeSupported(arrayType.ElementType, additionalNumericTypes, checkedTypes))
                 return true;
@@ -183,30 +163,6 @@ namespace NUnit.Analyzers.WithinUsage
 
             // If the type overrides Equals, NUnit won't use tolerance
             return type.GetMembers("Equals").Length == 0;
-        }
-
-        public sealed class AdditionalNumericTypes
-        {
-            internal AdditionalNumericTypes(
-                INamedTypeSymbol? halfType,
-                INamedTypeSymbol? int128Type,
-                INamedTypeSymbol? uint128Type)
-            {
-                this.HalfType = halfType;
-                this.Int128Type = int128Type;
-                this.Uint128Type = uint128Type;
-            }
-
-            public INamedTypeSymbol? HalfType { get; }
-            public INamedTypeSymbol? Int128Type { get; }
-            public INamedTypeSymbol? Uint128Type { get; }
-
-            public bool IsTypeSupported(ITypeSymbol type)
-            {
-                return SymbolEqualityComparer.Default.Equals(type, this.HalfType) ||
-                       SymbolEqualityComparer.Default.Equals(type, this.Int128Type) ||
-                       SymbolEqualityComparer.Default.Equals(type, this.Uint128Type);
-            }
         }
     }
 }
