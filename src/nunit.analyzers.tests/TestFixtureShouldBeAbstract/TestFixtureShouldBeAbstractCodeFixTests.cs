@@ -54,11 +54,9 @@ namespace NUnit.Analyzers.Tests.TestFixtureShouldBeAbstract
                 }
             """);
 
-            await Verify.VerifyCodeFixAsync(testCode, expectedDiagnostic.WithLocation(0).WithArguments("BaseFixture"), fixedCode, fixTitle: null, test =>
-            {
-                // The diagnostic is reported on the base class, not on the derived class that causes it.
-                test.CodeFixTestBehaviors |= CodeFixTestBehaviors.SkipLocalDiagnosticCheck;
-            });
+            // The diagnostic is reported on the base class, not on the derived class that causes it.
+            await Verify.VerifyCodeFixAsync(testCode, expectedDiagnostic.WithLocation(0).WithArguments("BaseFixture"), fixedCode, fixTitle: null,
+                test => test.CodeFixTestBehaviors |= CodeFixTestBehaviors.SkipLocalDiagnosticCheck);
         }
 
         private static string AddAbstract(string modifiers)
