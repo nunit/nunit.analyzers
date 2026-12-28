@@ -76,7 +76,7 @@ namespace NUnit.Analyzers.Helpers
                 // ValueTuples
                 if (namedActualType.IsTupleType && namedExpectedType.IsTupleType)
                 {
-                    return namedActualType.TupleElements.Length == namedActualType.TupleElements.Length
+                    return namedActualType.TupleElements.Length == namedExpectedType.TupleElements.Length
                         && Enumerable.Range(0, namedActualType.TupleElements.Length).All(i =>
                             CanBeEqual(namedActualType.TupleElements[i].Type, namedExpectedType.TupleElements[i].Type,
                                 compilation, numericTypes, checkedTypes));
