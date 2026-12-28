@@ -50,13 +50,13 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         {
             var testCode = TestUtility.WrapInTestMethod("""
                         ClassicAssert.IsFalse(
-                            {|#0:Enumerable.Range(1, 3).Contains(1)|});
+                            {|#0:new[] { 1, 2, 3 }.Contains(1)|});
             """,
                 additionalUsings: "using System.Linq;");
 
             var fixedCode = TestUtility.WrapInTestMethod("""
                         Assert.That(
-                            Enumerable.Range(1, 3),
+                            new[] { 1, 2, 3 },
                             Does.Not.Contain(1));
             """,
                 additionalUsings: "using System.Linq;");
@@ -69,14 +69,14 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         {
             var testCode = TestUtility.WrapInTestMethod("""
                         ClassicAssert.IsFalse(
-                            {|#0:Enumerable.Range(1, 3).Contains(1)|}
+                            {|#0:new[] { 1, 2, 3 }.Contains(1)|}
                         );
             """,
                 additionalUsings: "using System.Linq;");
 
             var fixedCode = TestUtility.WrapInTestMethod("""
                         Assert.That(
-                            Enumerable.Range(1, 3),
+                            new[] { 1, 2, 3 },
                             Does.Not.Contain(1)
                         );
             """,
@@ -91,13 +91,13 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
             var optionalNewline = newlineBeforeClosingParen ? $"{Environment.NewLine}            " : string.Empty;
             var testCode = TestUtility.WrapInTestMethod($$"""
                         ClassicAssert.IsFalse(
-                            {|#0:Enumerable.Range(1, 3).Contains(1)|}, "message"{{optionalNewline}});
+                            {|#0:new[] { 1, 2, 3 }.Contains(1)|}, "message"{{optionalNewline}});
             """,
                 additionalUsings: "using System.Linq;");
 
             var fixedCode = TestUtility.WrapInTestMethod($$"""
                         Assert.That(
-                            Enumerable.Range(1, 3), Does.Not.Contain(1), "message"{{optionalNewline}});
+                            new[] { 1, 2, 3 }, Does.Not.Contain(1), "message"{{optionalNewline}});
             """,
                 additionalUsings: "using System.Linq;");
 
@@ -108,13 +108,13 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         public async Task CodeFixMaintainsReasonableTriviaWhenActualArgumentIsMultipleLines()
         {
             var testCode = TestUtility.WrapInTestMethod($$"""
-                        ClassicAssert.IsFalse({|#0:Enumerable.Range(1, 3)
+                        ClassicAssert.IsFalse({|#0:new[] { 1, 2, 3 }
                                               .Contains(1)|}, "message");
             """,
                 additionalUsings: "using System.Linq;");
 
             var fixedCode = TestUtility.WrapInTestMethod($$"""
-                        Assert.That(Enumerable.Range(1, 3), Does.Not.Contain(1), "message");
+                        Assert.That(new[] { 1, 2, 3 }, Does.Not.Contain(1), "message");
             """,
                 additionalUsings: "using System.Linq;");
 
