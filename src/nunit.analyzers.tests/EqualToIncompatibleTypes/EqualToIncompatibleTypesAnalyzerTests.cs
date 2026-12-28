@@ -101,6 +101,16 @@ namespace NUnit.Analyzers.Tests.EqualToIncompatibleTypes
             await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0));
         }
 
+        [TestCase("(1, 2, 3)", "(1, 2)")]
+        [TestCase("(1, 2)", "(1, 2, 3)")]
+        public async Task AnalyzeWhenValueTuplesHaveDifferentLengths(string actual, string expected)
+        {
+            var testCode = TestUtility.WrapInTestMethod(
+                $$"""Assert.That({{actual}}, Is.EqualTo({|#0:{{expected}}|}));""");
+
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0));
+        }
+
         [Test]
         public async Task AnalyzeWhenDifferentEnumsProvided()
         {
