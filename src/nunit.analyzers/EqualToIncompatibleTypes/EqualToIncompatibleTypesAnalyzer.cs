@@ -40,7 +40,10 @@ namespace NUnit.Analyzers.EqualToIncompatibleTypes
                 expectedOperation = assertOperation.GetArgumentOperation(NUnitFrameworkConstants.NameOfExpectedParameter);
 
                 if (actualOperation is not null && expectedOperation is not null)
-                    CheckActualVsExpectedOperation(context, AssertHelper.GetUnwrappedActualType(actualOperation), expectedOperation, info);
+                {
+                    ITypeSymbol? actualType = AssertHelper.GetUnwrappedActualType(actualOperation);
+                    CheckActualVsExpectedOperation(context, actualType, expectedOperation, info);
+                }
             }
             else
             {
