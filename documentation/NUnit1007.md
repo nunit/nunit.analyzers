@@ -53,9 +53,47 @@ Or modify the return type of the test method to be `void`:
 [TestCase(1)]
 public void NUnit1007SampleTest(int inputValue)
 {
-    return Assert.That(inputValue, Is.EqualTo(1));
+    Assert.That(inputValue, Is.EqualTo(1));
 }
 ```
+
+## Configure accepted return types
+
+Starting with NUnit 5.1, a test host can register return types it runs itself through `TestHost.ReturnTypes`.
+For example, the Unity Test Framework runs tests that return `IEnumerator` as coroutines.
+
+```csharp
+using System.Collections;
+using NUnit.Framework;
+
+public class PlayerTests
+{
+    [Test]
+    public IEnumerator PlayerMoves()
+    {
+        yield return null;
+    }
+}
+```
+
+The analyzer cannot see which types the host registers at runtime. To allow the example above without
+an `ExpectedResult`, add the following to `.editorconfig`.
+
+```ini
+[*.cs]
+dotnet_diagnostic.NUnit1007.accepted_return_types = System.Collections.IEnumerator
+```
+
+Use fully qualified, case-sensitive type names. Separate multiple names with `|`, for example
+`System.Collections.IEnumerator | MyHost.TestSequence`. Only exact matches are accepted.
+By default, the list is empty.
+
+For generic types, include the fully qualified name of each type argument. For example,
+`System.Collections.Generic.IEnumerator<System.Object>` accepts `IEnumerator<object>` only.
+A method returning `IEnumerator<string>` still triggers NUnit1007.
+
+This setting only affects NUnit1007. It does not configure the test host or change how the analyzer
+checks awaitable return types or explicit `ExpectedResult` values.
 
 <!-- start generated config severity -->
 ## Configure severity

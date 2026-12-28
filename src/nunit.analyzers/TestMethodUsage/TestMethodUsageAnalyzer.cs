@@ -10,6 +10,11 @@ namespace NUnit.Analyzers.TestMethodUsage
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class TestMethodUsageAnalyzer : DiagnosticAnalyzer
     {
+        private static readonly SymbolDisplayFormat returnTypeFormat = new SymbolDisplayFormat(
+            typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
+            genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
+            miscellaneousOptions: SymbolDisplayMiscellaneousOptions.ExpandNullable);
+
         private static readonly DiagnosticDescriptor expectedResultTypeMismatch = DiagnosticDescriptorCreator.Create(
             id: AnalyzerIdentifiers.TestMethodExpectedResultTypeMismatchUsage,
             title: TestMethodUsageAnalyzerConstants.ExpectedResultTypeMismatchTitle,
@@ -268,16 +273,27 @@ namespace NUnit.Analyzers.TestMethodUsage
                         methodReturnValueType.ToDisplayString()));
                 }
             }
-            else
+            else if (methodReturnValueType.SpecialType != SpecialType.System_Void)
             {
-                if (methodReturnValueType.SpecialType != SpecialType.System_Void)
-                {
-                    context.ReportDiagnostic(Diagnostic.Create(
-                        noExpectedResultButNonVoidReturnType,
-                        attributeData.ApplicationSyntaxReference.GetLocation(),
-                        methodReturnValueType.ToDisplayString()));
-                }
+                var location = attributeData.ApplicationSyntaxReference.GetLocation();
+                if (location.SourceTree is not null && IsAcceptedReturnType(context, location.SourceTree, methodReturnValueType))
+                    return;
+
+                context.ReportDiagnostic(Diagnostic.Create(
+                    noExpectedResultButNonVoidReturnType,
+                    location,
+                    methodReturnValueType.ToDisplayString()));
             }
+        }
+
+        private static bool IsAcceptedReturnType(SymbolAnalysisContext context, SyntaxTree syntaxTree, ITypeSymbol returnType)
+        {
+            AnalyzerConfigOptions options = context.Options.AnalyzerConfigOptionsProvider.GetOptions(syntaxTree);
+            if (!options.TryGetValue("dotnet_diagnostic.NUnit1007.accepted_return_types", out string? value))
+                return false;
+
+            var typeName = returnType.ToDisplayString(returnTypeFormat).Replace(", ", ",");
+            return value.Split('|').Any(name => name.Trim().Replace(", ", ",") == typeName);
         }
 
         private static Location? GetExpectedArgumentLocation(AttributeData attributeData)

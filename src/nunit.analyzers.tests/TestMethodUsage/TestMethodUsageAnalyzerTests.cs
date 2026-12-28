@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using NUnit.Analyzers.Constants;
 using NUnit.Analyzers.TestMethodUsage;
+using NUnit.Analyzers.Tests.Verifiers;
 using NUnit.Framework;
 using Verify = NUnit.Analyzers.Tests.Verifiers.NUnitCSharpAnalyzerVerifier<NUnit.Analyzers.TestMethodUsage.TestMethodUsageAnalyzer>;
 
@@ -198,6 +199,91 @@ namespace NUnit.Analyzers.Tests.TestMethodUsage
             """);
             var message = "The method has non-void return type 'int', but no result is expected in ExpectedResult";
             await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithMessage(message).WithLocation(0));
+        }
+
+        [Test]
+        public async Task AnalyzeWhenCoroutineReturnTypeIsNotConfigured()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [{|#0:Test|}]
+                    public System.Collections.IEnumerator PlayerMoves()
+                    {
+                        yield return null;
+                    }
+            """);
+
+            var expectedDiagnostic = Verify.Diagnostic(AnalyzerIdentifiers.TestMethodNoExpectedResultButNonVoidReturnType);
+            var expectedDiagnosticWithArg = expectedDiagnostic.WithArguments("System.Collections.IEnumerator");
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnosticWithArg.WithLocation(0));
+        }
+
+        [Test]
+        public async Task AnalyzeWhenHostAcceptsMultipleReturnTypes()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [Test]
+                    public Coroutine PlayerMoves()
+                    {
+                        yield return null;
+                    }
+
+                    [TestCase(1)]
+                    public TimeSpan Wait(int seconds) => TimeSpan.FromSeconds(seconds);
+
+                    [{|#0:Test|}]
+                    public int Unhandled() => 1;
+            """, "using Coroutine = System.Collections.IEnumerator;");
+
+            const string analyzerConfig = "dotnet_diagnostic.NUnit1007.accepted_return_types = System.Collections.IEnumerator | System.TimeSpan";
+            var expectedDiagnostic = Verify.Diagnostic(AnalyzerIdentifiers.TestMethodNoExpectedResultButNonVoidReturnType);
+            await Verify.VerifyAnalyzerAsync(testCode, test => test.TestState.AddAnalyzerConfig(analyzerConfig),
+                expectedDiagnostic.WithLocation(0).WithArguments("int"));
+        }
+
+        [Test]
+        public async Task AnalyzeWhenHostAcceptsOnlyOneConstructionOfGenericReturnType()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [Test]
+                    public IEnumerator<object> Accepted() { yield break; }
+
+                    [{|#0:Test|}]
+                    public IEnumerator<string> Unhandled() { yield break; }
+            """, "using System.Collections.Generic;");
+
+            const string analyzerConfig = "dotnet_diagnostic.NUnit1007.accepted_return_types = System.Collections.Generic.IEnumerator<System.Object>";
+            var expectedDiagnostic = Verify.Diagnostic(AnalyzerIdentifiers.TestMethodNoExpectedResultButNonVoidReturnType);
+            await Verify.VerifyAnalyzerAsync(testCode, test => test.TestState.AddAnalyzerConfig(analyzerConfig),
+                expectedDiagnostic.WithLocation(0).WithArguments("System.Collections.Generic.IEnumerator<string>"));
+        }
+
+        [Test]
+        public async Task AnalyzeWhenAcceptedReturnTypeHasMultipleTypeArguments()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [Test]
+                    public Dictionary<string, int> Entries() => new Dictionary<string, int>();
+
+                    [Test]
+                    public TimeSpan Wait() => TimeSpan.Zero;
+            """, "using System.Collections.Generic;");
+
+            const string analyzerConfig = "dotnet_diagnostic.NUnit1007.accepted_return_types = System.Collections.Generic.Dictionary<System.String, System.Int32>|System.TimeSpan";
+            await Verify.VerifyAnalyzerAsync(testCode, test => test.TestState.AddAnalyzerConfig(analyzerConfig));
+        }
+
+        [Test]
+        public async Task AnalyzeWhenAcceptedReturnTypeHasIncorrectExpectedResult()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [TestCase(1, {|#0:ExpectedResult = '3'|})]
+                    public int Test(int value) => value;
+            """);
+
+            const string analyzerConfig = "dotnet_diagnostic.NUnit1007.accepted_return_types = System.Int32";
+            var expectedDiagnostic = Verify.Diagnostic(AnalyzerIdentifiers.TestMethodExpectedResultTypeMismatchUsage);
+            await Verify.VerifyAnalyzerAsync(testCode, test => test.TestState.AddAnalyzerConfig(analyzerConfig),
+                expectedDiagnostic.WithLocation(0).WithArguments(typeof(int).Name));
         }
 
         [Test]
