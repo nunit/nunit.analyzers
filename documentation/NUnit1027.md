@@ -14,6 +14,9 @@
 
 The test method has parameters, but no arguments are supplied by attributes.
 
+Starting with NUnit 4.1, a simple `[Test]` can take a `CancellationToken` even without `[CancelAfter]`.
+NUnit 4.2 also supports a trailing token after parameters with data sources such as `[Values]`.
+
 ## Motivation
 
 To prevent tests that will fail at runtime due to improper construction.

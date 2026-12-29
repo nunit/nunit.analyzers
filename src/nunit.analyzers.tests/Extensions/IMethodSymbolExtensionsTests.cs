@@ -26,7 +26,7 @@ namespace NUnit.Analyzers.Tests.Extensions
                 }
             """;
             var (method, _) = await GetMethodSymbolAsync(testCode);
-            var (requiredParameters, optionalParameters, paramsCount) = method.GetParameterCounts(false, null);
+            var (requiredParameters, optionalParameters, paramsCount) = method.GetParameterCounts(null);
 
             Assert.Multiple(() =>
             {
@@ -36,30 +36,34 @@ namespace NUnit.Analyzers.Tests.Extensions
             });
         }
 
-        [Test]
-        public async Task GetParameterCountsWithCancellationToken([Values] bool hasCancelAfter)
+        [TestCase("CancellationToken token", 0, 1)]
+        [TestCase("CancellationToken token = default", 0, 1)]
+        [TestCase("int number, CancellationToken token = default", 1, 1)]
+        [TestCase("CancellationToken token, int number", 2, 0)]
+        [TestCase("CancellationToken? token", 1, 0)]
+        [TestCase("ref CancellationToken token", 1, 0)]
+        public async Task GetParameterCountsWithCancellationToken(string parameters, int required, int optional)
         {
-            var testCode = """
+            var testCode = $$"""
                 using System.Threading;
 
                 namespace NUnit.Analyzers.Tests.Targets.Extensions
                 {
                     public sealed class IMethodSymbolExtensionsTestsGetParameterCounts
                     {
-                        public void Foo(int a1, int a2, int a3, CancellationToken cancellationToken) { }
+                        public void Foo({{parameters}}) { }
                     }
                 }
             """;
             var (method, compilation) = await GetMethodSymbolAsync(testCode);
             INamedTypeSymbol? cancellationTokenType = compilation.GetTypeByMetadataName(NUnitV4FrameworkConstants.FullNameOfCancellationToken);
 
-            var (requiredParameters, optionalParameters, paramsCount) = method.GetParameterCounts(hasCancelAfter, cancellationTokenType);
-            int adjustment = hasCancelAfter ? 0 : 1;
+            var (requiredParameters, optionalParameters, paramsCount) = method.GetParameterCounts(cancellationTokenType);
 
             Assert.Multiple(() =>
             {
-                Assert.That(requiredParameters, Is.EqualTo(3 + adjustment), nameof(requiredParameters));
-                Assert.That(optionalParameters, Is.EqualTo(1 - adjustment), nameof(optionalParameters));
+                Assert.That(requiredParameters, Is.EqualTo(required), nameof(requiredParameters));
+                Assert.That(optionalParameters, Is.EqualTo(optional), nameof(optionalParameters));
                 Assert.That(paramsCount, Is.EqualTo(0), nameof(paramsCount));
             });
         }

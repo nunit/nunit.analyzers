@@ -56,7 +56,8 @@ namespace NUnit.Analyzers.ParallelizableUsage
                 return;
             }
 
-            context.RegisterSymbolAction(symbolContext => AnalyzeMethod(symbolContext, parallelizableAttribute), SymbolKind.Method);
+            var cancellationTokenType = context.Compilation.GetImplicitCancellationTokenType();
+            context.RegisterSymbolAction(symbolContext => AnalyzeMethod(symbolContext, parallelizableAttribute, cancellationTokenType), SymbolKind.Method);
         }
 
         private static void AnalyzeCompilation(CompilationAnalysisContext context)
@@ -83,7 +84,7 @@ namespace NUnit.Analyzers.ParallelizableUsage
             }
         }
 
-        private static void AnalyzeMethod(SymbolAnalysisContext context, INamedTypeSymbol parallelizableAttribute)
+        private static void AnalyzeMethod(SymbolAnalysisContext context, INamedTypeSymbol parallelizableAttribute, INamedTypeSymbol? cancellationTokenType)
         {
             if (!TryGetAttributeEnumValue(context.Compilation, context.Symbol, parallelizableAttribute,
                 out int enumValue,
@@ -97,7 +98,7 @@ namespace NUnit.Analyzers.ParallelizableUsage
             if (HasFlag(enumValue, ParallelizableUsageAnalyzerConstants.ParallelScope.Children))
             {
                 // One may not specify ParallelScope.Children on a non-parameterized test method
-                if (IsNonParameterizedTestMethod(context, methodSymbol))
+                if (IsNonParameterizedTestMethod(context, methodSymbol, cancellationTokenType))
                 {
                     context.ReportDiagnostic(Diagnostic.Create(scopeChildrenOnNonParameterizedTest,
                         attributeData.ApplicationSyntaxReference.GetLocation()));
@@ -145,16 +146,14 @@ namespace NUnit.Analyzers.ParallelizableUsage
             }
         }
 
-        private static bool IsNonParameterizedTestMethod(SymbolAnalysisContext context, IMethodSymbol methodSymbol)
+        private static bool IsNonParameterizedTestMethod(SymbolAnalysisContext context, IMethodSymbol methodSymbol, INamedTypeSymbol? cancellationTokenType)
         {
-            // The method is only a parametric method if (see DefaultTestCaseBuilder.BuildFrom)
-            // * it has parameters
-            // * is marked with one or more attributes deriving from ITestBuilder
-            // * the attributes defines tests (difficult to access without evaluating the code)
-            bool noParameters = methodSymbol.Parameters.IsEmpty;
+            // An injected token alone does not create child test cases (see DefaultTestCaseBuilder.BuildFrom).
+            bool noDataParameters = methodSymbol.Parameters.IsEmpty ||
+                (methodSymbol.Parameters.Length == 1 && methodSymbol.HasTrailingCancellationTokenParameter(cancellationTokenType));
             bool noITestBuilders = !methodSymbol.GetAttributes().Any(a => a.DerivesFromITestBuilder(context.Compilation));
 
-            return noParameters && noITestBuilders;
+            return noDataParameters && noITestBuilders;
         }
 
         private static bool HasFlag(int enumValue, int flag)

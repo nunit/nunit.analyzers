@@ -121,16 +121,14 @@ namespace NUnit.Analyzers.TestCaseSourceUsage
                 return;
             }
 
-            INamedTypeSymbol? cancelAfterType = context.Compilation.GetTypeByMetadataName(NUnitV4FrameworkConstants.FullNameOfCancelAfterAttribute);
-            INamedTypeSymbol? cancellationTokenType = context.Compilation.GetTypeByMetadataName(NUnitV4FrameworkConstants.FullNameOfCancellationToken);
+            INamedTypeSymbol? cancellationTokenType = context.Compilation.GetImplicitCancellationTokenType();
 
-            context.RegisterSyntaxNodeAction(syntaxContext => AnalyzeAttribute(syntaxContext, testCaseSourceAttribute, cancelAfterType, cancellationTokenType), SyntaxKind.Attribute);
+            context.RegisterSyntaxNodeAction(syntaxContext => AnalyzeAttribute(syntaxContext, testCaseSourceAttribute, cancellationTokenType), SyntaxKind.Attribute);
         }
 
         private static void AnalyzeAttribute(
             SyntaxNodeAnalysisContext context,
             INamedTypeSymbol testCaseSourceAttribute,
-            INamedTypeSymbol? cancelAfterType,
             INamedTypeSymbol? cancellationTokenType)
         {
             var attributeInfo = SourceHelpers.GetSourceAttributeInformation(
@@ -245,10 +243,7 @@ namespace NUnit.Analyzers.TestCaseSourceUsage
                         IMethodSymbol? testMethod = context.SemanticModel.GetDeclaredSymbol(testMethodDeclaration);
                         if (testMethod is not null)
                         {
-                            var hasCancelAfterAttribute = testMethod.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, cancelAfterType)) ||
-                                testMethod.ContainingType.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, cancelAfterType));
-
-                            var (methodRequiredParameters, methodOptionalParameters, methodParamsParameters) = testMethod.GetParameterCounts(hasCancelAfterAttribute, cancellationTokenType);
+                            var (methodRequiredParameters, methodOptionalParameters, methodParamsParameters) = testMethod.GetParameterCounts(cancellationTokenType);
 
                             if (elementType.SpecialType != SpecialType.System_String && (elementType.SpecialType == SpecialType.System_Object || elementType.IsIEnumerable(out _) ||
                                 IsOrDerivesFrom(elementType, context.SemanticModel.Compilation.GetTypeByMetadataName(NUnitFrameworkConstants.FullNameOfTypeTestCaseParameters))))
@@ -268,7 +263,9 @@ namespace NUnit.Analyzers.TestCaseSourceUsage
                             }
                             else
                             {
-                                if (methodRequiredParameters == 1)
+                                // A source can explicitly supply a token even when NUnit could inject it.
+                                if (methodRequiredParameters == 1 ||
+                                    (testMethod.Parameters.Length == 1 && testMethod.HasTrailingCancellationTokenParameter(cancellationTokenType)))
                                 {
                                     IParameterSymbol testMethodParameter = testMethod.Parameters.First();
 

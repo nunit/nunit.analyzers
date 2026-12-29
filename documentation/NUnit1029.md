@@ -16,6 +16,9 @@ The number of parameters provided by the TestCaseSource must match the number of
 
 Note that the current implementation only works for single parameters.
 
+Starting with NUnit 4.1, NUnit supplies a trailing `CancellationToken` if the source omits it,
+even without `[CancelAfter]`.
+
 ## Motivation
 
 A `TestCaseSourceAttribute` is used to pass parameters to a test method, but the test method does not expect any or more

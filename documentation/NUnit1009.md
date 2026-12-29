@@ -38,6 +38,8 @@ In the sample above, the `Parallelizable` attribute is used with `ParallelScope.
 However, in a non-parameterized test, such as a `[Test]` and not a `[TestCase]`, there will be no children generated,
 and thus this type of parallelization does not make sense.
 
+A test whose only parameter is a `CancellationToken` supplied by NUnit still has no child test cases.
+
 ### Fix
 
 Remove the attribute:

@@ -940,7 +940,42 @@ namespace NUnit.Analyzers.Tests.TestCaseSourceUsage
         }
 
         [Test]
-        public async Task AnalyzeWhenNumberOfParametersDoesNotMatchNoParametersExpectedNoImplicitSuppliedCancellationToken()
+        public async Task WhenTestCaseSourceOmitsOrSuppliesCancellationToken()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    private static int[] Numbers => new[] { 1 };
+                    private static CancellationToken[] Tokens => new[] { CancellationToken.None };
+
+                    [TestCaseSource(nameof(Numbers))]
+                    public void Implicit(int number, CancellationToken cancellationToken) { }
+
+                    [TestCaseSource(nameof(Tokens))]
+                    public void Explicit(CancellationToken cancellationToken) { }
+            """, "using System.Threading;");
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
+        public async Task WhenTestCaseSourceWithImplicitCancellationTokenHasInvalidArguments()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    private static int[] Numbers => new[] { 1 };
+
+                    [TestCaseSource({|#0:nameof(Numbers)|})]
+                    public void MissingArgument(int first, int second, CancellationToken cancellationToken) { }
+
+                    [TestCaseSource({|#1:nameof(Numbers)|})]
+                    public void WrongType(string message, CancellationToken cancellationToken) { }
+            """, "using System.Threading;");
+
+            await Verify.VerifyAnalyzerAsync(testCode,
+                Verify.Diagnostic(AnalyzerIdentifiers.TestCaseSourceMismatchInNumberOfTestMethodParameters).WithLocation(0).WithArguments("1", "2"),
+                Verify.Diagnostic(AnalyzerIdentifiers.TestCaseSourceMismatchWithTestMethodParameterType).WithLocation(1).WithArguments("int", "string", "message"));
+        }
+
+        [Test]
+        public async Task WhenTestCaseSourceHasWrongParameterCountAndSuppliesInvalidToken()
         {
             var testCode = TestUtility.WrapClassInNamespaceAndAddUsing("""
                 [TestFixture]
