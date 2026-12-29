@@ -12,8 +12,6 @@ namespace NUnit.Analyzers.NullConstraintUsage
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public class NullConstraintUsageAnalyzer : BaseAssertionAnalyzer
     {
-        private static readonly Version firstNUnitVersionWithUnionSupport = new(5, 1);
-
         private static readonly DiagnosticDescriptor descriptor = DiagnosticDescriptorCreator.Create(
             id: AnalyzerIdentifiers.NullConstraintUsage,
             title: NullConstraintUsageAnalyzerConstants.Title,
@@ -46,7 +44,7 @@ namespace NUnit.Analyzers.NullConstraintUsage
 
                     if (actualType.IsValueType && actualType.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T)
                     {
-                        if (nunitVersion >= firstNUnitVersionWithUnionSupport && actualType.IsUnion(context.CancellationToken))
+                        if (nunitVersion >= FirstNUnitVersionWithUnionSupport && actualType.IsUnion(context.CancellationToken))
                             return;
 
                         var typeDisplay = actualType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);

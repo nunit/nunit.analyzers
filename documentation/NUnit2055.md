@@ -20,6 +20,9 @@ Using the `Is.InstanceOf<T>` (or `Is.Not.InstanceOf<T>`) constraint will lead to
 when a test fails. This analyzer identifies usages of the `is` operator that can be replaced with
 `Is.InstanceOf<T>` to improve the quality of assertion messages.
 
+With NUnit 5.1 or later, this rule also applies to C# unions. For example, if `instance` is a union,
+`Assert.That(instance, Is.InstanceOf<MemberType>())` checks the type of the value it contains.
+
 ```csharp
 [Test]
 public void Test()
