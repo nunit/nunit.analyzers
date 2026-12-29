@@ -60,6 +60,34 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
         }
 
         [Test]
+        public async Task AnalyzeWhenAllNestedPatternsAreSupported()
+        {
+            var testCode = TestUtility.WrapInTestMethod("""
+                        object actual = DayOfWeek.Monday;
+                        Assert.That({|#0:actual is not null and not DayOfWeek.Sunday|});
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode, isEqualToDiagnostic.WithLocation(0));
+        }
+
+        [TestCase("string value")]
+        [TestCase("{ }")]
+        [TestCase("not DateTime")]
+        [TestCase("DateTime or null")]
+        [TestCase("null or DateTime")]
+        [TestCase("(1 or 2)")]
+        [TestCase("1 or (2 or 3)")]
+        public async Task ShouldNotReportWhenPatternCannotBeConverted(string pattern)
+        {
+            var testCode = TestUtility.WrapInTestMethod($$"""
+                        object actual = new object();
+                        Assert.That(actual is {{pattern}});
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
         public async Task AnalyzeWhenEqualsInstanceMethodUsed()
         {
             var testCode = TestUtility.WrapInTestMethod("""

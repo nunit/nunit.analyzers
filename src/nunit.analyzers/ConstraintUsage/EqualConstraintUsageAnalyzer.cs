@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using NUnit.Analyzers.Constants;
@@ -42,7 +44,8 @@ namespace NUnit.Analyzers.ConstraintUsage
                 shouldReport = true;
                 negated = !negated;
             }
-            else if (actual is IIsPatternOperation isPatternOperation)
+            else if (actual is IIsPatternOperation { Syntax: IsPatternExpressionSyntax syntax } isPatternOperation
+                && CanConvertPattern(isPatternOperation.Pattern, syntax.Pattern))
             {
                 shouldReport = true;
                 if (isPatternOperation.Pattern is INegatedPatternOperation)
@@ -57,6 +60,23 @@ namespace NUnit.Analyzers.ConstraintUsage
 
             return (null, null);
         }
+
+        // Match the syntax supported by EqualConstraintUsageCodeFix.ConvertPattern.
+        // A name parsed as a constant pattern can bind to a type instead.
+        private static bool CanConvertPattern(IPatternOperation operation, PatternSyntax syntax) =>
+            (operation, syntax) switch
+            {
+                (IConstantPatternOperation, ConstantPatternSyntax) => true,
+                (IRelationalPatternOperation, RelationalPatternSyntax) => true,
+                (INegatedPatternOperation negated, UnaryPatternSyntax unary) =>
+                    unary.IsKind(SyntaxKind.NotPattern)
+                    && CanConvertPattern(negated.Pattern, unary.Pattern),
+                (IBinaryPatternOperation binary, BinaryPatternSyntax pair) =>
+                    pair.Kind() is SyntaxKind.AndPattern or SyntaxKind.OrPattern
+                    && CanConvertPattern(binary.LeftPattern, pair.Left)
+                    && CanConvertPattern(binary.RightPattern, pair.Right),
+                _ => false
+            };
 
         private static bool IsStaticObjectEquals(IOperation operation)
         {
