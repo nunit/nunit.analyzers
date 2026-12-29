@@ -6,26 +6,33 @@ namespace NUnit.Analyzers.Extensions
 {
     internal static class IMethodSymbolExtensions
     {
+        internal static bool HasTrailingCancellationTokenParameter(this IMethodSymbol method, INamedTypeSymbol? cancellationTokenType)
+        {
+            if (cancellationTokenType is null || method.Parameters.IsEmpty)
+                return false;
+
+            var lastParameter = method.Parameters[method.Parameters.Length - 1];
+            return lastParameter.RefKind == RefKind.None && SymbolEqualityComparer.Default.Equals(lastParameter.Type, cancellationTokenType);
+        }
+
         /// <summary>
         /// Gets the parameters into required, optional, and params counts.
         /// </summary>
         /// <param name="this">The <see cref="IMethodSymbol"/> reference to get parameters from.</param>
-        /// <param name="hasCancelAfterAttribute"><see langword="true"/> if <paramref name="this"/> has a <c>CancelAfterAttribute</c>.</param>
-        /// <param name="cancellationTokenType">The symbol reference for <see cref="System.Threading.CancellationToken"/>.</param>
+        /// <param name="cancellationTokenType">The token type supplied by NUnit, or null if unsupported.</param>
         /// <returns>
         /// The first count is the required parameters, the second is the optional count,
         /// and the last is the <see langword="params" /> count.
         /// </returns>
         /// <remarks>
-        /// When the <c>CancelAfterAttribute</c> is in play and the last parameter has type <see cref="System.Threading.CancellationToken"/>
-        /// this parameter is optional, if not supplied by the user it will be supplied by NUnit.
+        /// A trailing <see cref="System.Threading.CancellationToken"/> is optional when NUnit can supply it.
         /// </remarks>
         internal static (uint requiredParameters, uint optionalParameters, uint paramsCount) GetParameterCounts(
             this IMethodSymbol @this,
-            bool hasCancelAfterAttribute,
             INamedTypeSymbol? cancellationTokenType)
         {
             var parameters = @this.Parameters;
+            bool hasImplicitToken = @this.HasTrailingCancellationTokenParameter(cancellationTokenType);
 
             var requiredParameters = default(uint);
             var optionalParameters = default(uint);
@@ -33,7 +40,7 @@ namespace NUnit.Analyzers.Extensions
 
             foreach (var parameter in parameters)
             {
-                if (parameter.IsOptional)
+                if (parameter.IsOptional || (hasImplicitToken && parameter.Ordinal == parameters.Length - 1))
                 {
                     optionalParameters++;
                 }
@@ -45,15 +52,6 @@ namespace NUnit.Analyzers.Extensions
                 {
                     requiredParameters++;
                 }
-            }
-
-            var hasCancellationToken = parameters.Length > 0 &&
-                                       SymbolEqualityComparer.Default.Equals(parameters[parameters.Length - 1].Type, cancellationTokenType);
-            if (hasCancelAfterAttribute && hasCancellationToken)
-            {
-                // This parameter is optional, if not specified it will be supplied by NUnit.
-                optionalParameters++;
-                requiredParameters--;
             }
 
             return (requiredParameters, optionalParameters, paramsParameters);

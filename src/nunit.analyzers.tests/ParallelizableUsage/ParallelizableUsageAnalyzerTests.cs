@@ -152,6 +152,31 @@ namespace NUnit.Analyzers.Tests.ParallelizableUsage
             await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0));
         }
 
+#if NUNIT4
+        [Test]
+        public async Task ParallelScopeChildrenRequiresMoreThanAnImplicitCancellationToken()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [Test]
+                    [{|#0:Parallelizable(ParallelScope.Children)|}]
+                    public void Simple(CancellationToken cancellationToken) { }
+
+                    [TestCase(1)]
+                    [Parallelizable(ParallelScope.Children)]
+                    public void Parameterized(int number, CancellationToken cancellationToken) { }
+
+                    [TestCaseSource(nameof(Tokens))]
+                    [Parallelizable(ParallelScope.Children)]
+                    public void Explicit(CancellationToken cancellationToken) { }
+
+                    private static CancellationToken[] Tokens => new[] { CancellationToken.None };
+            """, "using System.Threading;");
+
+            await Verify.VerifyAnalyzerAsync(testCode,
+                Verify.Diagnostic(AnalyzerIdentifiers.ParallelScopeChildrenOnNonParameterizedTestMethodUsage).WithLocation(0));
+        }
+#endif
+
         [Test]
         public async Task AnalyzeWhenAttributeIsOnSimpleTestMethodIsParallelScopeFixtures()
         {

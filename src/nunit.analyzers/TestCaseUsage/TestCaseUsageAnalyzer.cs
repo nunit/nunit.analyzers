@@ -52,16 +52,14 @@ namespace NUnit.Analyzers.TestCaseUsage
             if (testCaseType is null)
                 return;
 
-            INamedTypeSymbol? cancelAfterType = context.Compilation.GetTypeByMetadataName(NUnitV4FrameworkConstants.FullNameOfCancelAfterAttribute);
-            INamedTypeSymbol? cancellationTokenType = context.Compilation.GetTypeByMetadataName(NUnitV4FrameworkConstants.FullNameOfCancellationToken);
+            INamedTypeSymbol? cancellationTokenType = context.Compilation.GetImplicitCancellationTokenType();
 
-            context.RegisterSymbolAction(symbolContext => AnalyzeMethod(symbolContext, testCaseType, cancelAfterType, cancellationTokenType), SymbolKind.Method);
+            context.RegisterSymbolAction(symbolContext => AnalyzeMethod(symbolContext, testCaseType, cancellationTokenType), SymbolKind.Method);
         }
 
         private static void AnalyzeMethod(
             SymbolAnalysisContext context,
             INamedTypeSymbol testCaseType,
-            INamedTypeSymbol? cancelAfterType,
             INamedTypeSymbol? cancellationTokenType)
         {
             var methodSymbol = (IMethodSymbol)context.Symbol;
@@ -69,9 +67,6 @@ namespace NUnit.Analyzers.TestCaseUsage
             var methodAttributes = methodSymbol.GetAttributes();
             if (methodAttributes.Length == 0)
                 return;
-
-            var hasCancelAfterAttribute = methodAttributes.Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, cancelAfterType)) ||
-                methodSymbol.ContainingType.GetAllAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, cancelAfterType));
 
             var testCaseAttributes = methodAttributes
                 .Where(a => a.ApplicationSyntaxReference is not null
@@ -84,7 +79,7 @@ namespace NUnit.Analyzers.TestCaseUsage
                 context.CancellationToken.ThrowIfCancellationRequested();
 
                 var (methodRequiredParameters, methodOptionalParameters, methodParamsParameters) =
-                    methodSymbol.GetParameterCounts(hasCancelAfterAttribute, cancellationTokenType);
+                    methodSymbol.GetParameterCounts(cancellationTokenType);
 
                 var attributePositionalArguments = attribute.ConstructorArguments.AdjustArguments();
 

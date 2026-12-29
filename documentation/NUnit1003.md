@@ -14,6 +14,9 @@
 
 The number of arguments provided by a TestCaseAttribute must match the number of parameters of the method.
 
+Starting with NUnit 4.1, you can omit a trailing `CancellationToken` from the test case arguments.
+NUnit supplies it even without `[CancelAfter]`.
+
 ## Motivation
 
 To prevent tests that will fail at runtime due to improper construction.

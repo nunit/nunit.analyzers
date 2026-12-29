@@ -1044,20 +1044,28 @@ namespace NUnit.Analyzers.Tests.TestCaseUsage
         }
 
         [Test]
-        public async Task WhenTestMethodHasCancellationTokenParameter()
+        public async Task WhenTestCaseHasCancellationTokenWithoutCancelAfter()
         {
             var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
-                    [{|#0:TestCase(100)|}]
-                    public async Task InfiniteLoopWith50msCancelAfter(int delayInMs, CancellationToken cancellationToken)
-                    {
-                        while (!cancellationToken.IsCancellationRequested)
-                        {
-                            await Task.Delay(delayInMs, cancellationToken).ConfigureAwait(false);
-                        }
-                    }
+                    [TestCase(100)]
+                    public void Test(int number, CancellationToken cancellationToken) { }
             """, "using System.Threading;");
 
-            await Verify.VerifyAnalyzerAsync(testCode, Verify.Diagnostic(AnalyzerIdentifiers.TestCaseNotEnoughArgumentsUsage).WithLocation(0).WithArguments("2", "1"));
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
+        public async Task WhenTestCaseWithImplicitCancellationTokenHasInvalidArguments()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [{|#0:TestCase(1)|}]
+                    [TestCase(1, {|#1:"invalid"|})]
+                    public void Test(int first, int second, CancellationToken cancellationToken) { }
+            """, "using System.Threading;");
+
+            await Verify.VerifyAnalyzerAsync(testCode,
+                Verify.Diagnostic(AnalyzerIdentifiers.TestCaseNotEnoughArgumentsUsage).WithLocation(0).WithArguments("2", "1"),
+                Verify.Diagnostic(AnalyzerIdentifiers.TestCaseParameterTypeMismatchUsage).WithLocation(1).WithArguments("1", "string", "second", "int"));
         }
 #endif
 

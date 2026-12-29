@@ -730,23 +730,44 @@ namespace NUnit.Analyzers.Tests.TestMethodUsage
         }
 
         [Test]
-        public async Task WhenTestMethodHasCancellationTokenParameter()
+        public async Task WhenTestMethodHasCancellationTokenWithoutCancelAfter()
         {
-            var expectedDiagnostic = Verify.Diagnostic(AnalyzerIdentifiers.SimpleTestMethodHasParameters);
-
             var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
-                    [{|#0:Test|}]
-                    public async Task InfiniteLoopWith50msCancelAfter(CancellationToken cancellationToken)
+                    [Test]
+                    public async Task LongRunningTest(CancellationToken cancellationToken)
                     {
-                        while (!cancellationToken.IsCancellationRequested)
-                        {
-                            await Task.Delay(100, cancellationToken).ConfigureAwait(false);
-                        }
+                        await Task.Delay(10, cancellationToken);
                     }
+
+                    [Test]
+                    public void WithValues([Values(1, 2)] int number, CancellationToken cancellationToken) { }
             """, "using System.Threading;");
 
-            var message = "The test method has '1' parameter(s), but only '0' argument(s) are supplied by attributes";
-            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithMessage(message).WithLocation(0).WithArguments("2", "1"));
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
+        public async Task WhenOnlyTheTrailingCancellationTokenIsSupplied()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [{|#0:Test|}]
+                    public void MissingArgument(int number, CancellationToken cancellationToken) { }
+            """, "using System.Threading;");
+
+            await Verify.VerifyAnalyzerAsync(testCode,
+                Verify.Diagnostic(AnalyzerIdentifiers.SimpleTestMethodHasParameters).WithLocation(0).WithArguments("2", "1"));
+        }
+#else
+        [Test]
+        public async Task WhenNUnitDoesNotSupplyCancellationToken()
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings("""
+                    [{|#0:Test|}]
+                    public void Test(CancellationToken cancellationToken) { }
+            """, "using System.Threading;");
+
+            await Verify.VerifyAnalyzerAsync(testCode,
+                Verify.Diagnostic(AnalyzerIdentifiers.SimpleTestMethodHasParameters).WithLocation(0).WithArguments("1", "0"));
         }
 #endif
 

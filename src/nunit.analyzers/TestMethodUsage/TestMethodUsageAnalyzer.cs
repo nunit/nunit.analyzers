@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -10,6 +11,8 @@ namespace NUnit.Analyzers.TestMethodUsage
     [DiagnosticAnalyzer(LanguageNames.CSharp)]
     public sealed class TestMethodUsageAnalyzer : DiagnosticAnalyzer
     {
+        private static readonly Version firstNUnitVersionWithCombinatorialCancellation = new(4, 2);
+
         private static readonly SymbolDisplayFormat returnTypeFormat = new SymbolDisplayFormat(
             typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
             genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
@@ -94,17 +97,15 @@ namespace NUnit.Analyzers.TestMethodUsage
             if (testCaseType is null || testType is null)
                 return;
 
-            INamedTypeSymbol? cancelAfterType = context.Compilation.GetTypeByMetadataName(NUnitV4FrameworkConstants.FullNameOfCancelAfterAttribute);
-            INamedTypeSymbol? cancellationTokenType = context.Compilation.GetTypeByMetadataName(NUnitV4FrameworkConstants.FullNameOfCancellationToken);
+            INamedTypeSymbol? cancellationTokenType = context.Compilation.GetImplicitCancellationTokenType();
 
-            context.RegisterSymbolAction(symbolContext => AnalyzeMethod(symbolContext, testCaseType, testType, cancelAfterType, cancellationTokenType), SymbolKind.Method);
+            context.RegisterSymbolAction(symbolContext => AnalyzeMethod(symbolContext, testCaseType, testType, cancellationTokenType), SymbolKind.Method);
         }
 
         private static void AnalyzeMethod(
             SymbolAnalysisContext context,
             INamedTypeSymbol testCaseType,
             INamedTypeSymbol testType,
-            INamedTypeSymbol? cancelAfterType,
             INamedTypeSymbol? cancellationTokenType)
         {
             var methodSymbol = (IMethodSymbol)context.Symbol;
@@ -124,8 +125,6 @@ namespace NUnit.Analyzers.TestMethodUsage
             if (!hasITestBuilderAttribute)
             {
                 var testAttribute = methodAttributes.SingleOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, testType));
-                var hasCancelAfterAttribute = methodAttributes.Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, cancelAfterType)) ||
-                    methodSymbol.ContainingType.GetAllAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, cancelAfterType));
 
                 if (testAttribute is not null)
                 {
@@ -139,20 +138,22 @@ namespace NUnit.Analyzers.TestMethodUsage
                 if (simpleTestBuilderAttribute is not null)
                 {
                     var parameters = methodSymbol.Parameters;
-                    var testMethodParameters = parameters.Length;
-                    var parametersMarkedWithIParameterDataSourceAttribute =
-                        parameters.Count(p => HasIParameterDataSourceAttribute(context.Compilation, p.GetAttributes()));
-                    var hasCancellationToken = parameters.Length > 0 &&
-                        SymbolEqualityComparer.Default.Equals(parameters[parameters.Length - 1].Type, cancellationTokenType);
-                    int implicitParameters = hasCancelAfterAttribute && hasCancellationToken ? 1 : 0;
-                    if (testMethodParameters > implicitParameters &&
-                        parametersMarkedWithIParameterDataSourceAttribute + implicitParameters < testMethodParameters)
+                    bool hasImplicitToken = methodSymbol.HasTrailingCancellationTokenParameter(cancellationTokenType);
+                    int dataParameterCount = parameters.Length - (hasImplicitToken ? 1 : 0);
+                    int supplied = parameters.Count(p => p.Ordinal < dataParameterCount &&
+                        HasIParameterDataSourceAttribute(context.Compilation, p.GetAttributes()));
+
+                    // NUnit 4.2 added token injection when combining parameter data sources such as [Values].
+                    if (hasImplicitToken && (supplied == 0 || testType.ContainingAssembly.Identity.Version >= firstNUnitVersionWithCombinatorialCancellation))
+                        supplied++;
+
+                    if (supplied < parameters.Length)
                     {
                         context.ReportDiagnostic(Diagnostic.Create(
                             simpleTestHasParameters,
                             simpleTestBuilderAttribute.ApplicationSyntaxReference.GetLocation(),
-                            testMethodParameters,
-                            parametersMarkedWithIParameterDataSourceAttribute + implicitParameters));
+                            parameters.Length,
+                            supplied));
                     }
                 }
             }
