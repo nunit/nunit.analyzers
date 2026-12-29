@@ -12,12 +12,13 @@
 
 ## Description
 
-NullConstraint is allowed only for reference types or nullable value types.
+NullConstraint is allowed for reference types, nullable value types and, from NUnit 5.1, union types.
 
 ## Motivation
 
-Non-nullable value types cannot have `null` value, therefore `Is.Null` assertions will always fail (or will always pass
-for `Is.Not.Null`).
+For a non-nullable value type, `Is.Null` always fails and `Is.Not.Null` always passes.
+Starting with NUnit 5.1, C# 15 unions are an exception. NUnit checks the value held by the union,
+so a default union satisfies `Is.Null`.
 
 ## How to fix violations
 

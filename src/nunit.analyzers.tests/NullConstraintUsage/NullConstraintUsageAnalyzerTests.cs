@@ -11,6 +11,37 @@ namespace NUnit.Analyzers.Tests.NullConstraintUsage
         private static readonly DiagnosticResult expectedDiagnostic =
             Verify.Diagnostic(AnalyzerIdentifiers.NullConstraintUsage);
 
+#if !NETFRAMEWORK
+        [TestCase("Is.Null")]
+        [TestCase("Is.Not.Null")]
+        public async Task AnalyzeWhenActualIsUnion(string constraint)
+        {
+            // Roslyn 4.14 cannot parse C# 15 union declarations, so use the equivalent attributed struct.
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings($$"""
+                    [System.Runtime.CompilerServices.Union]
+                    public readonly struct TestUnion
+                    {
+                        public TestUnion(string value) => Value = value;
+                        public TestUnion(int value) => Value = value;
+                        public object? Value { get; }
+                    }
+
+                    [Test]
+                    public void TestMethod()
+                    {
+                        TestUnion actual = default;
+                        Assert.That(actual, {|#0:{{constraint}}|});
+                    }
+            """);
+
+#if NUNIT5
+            await Verify.VerifyAnalyzerAsync(testCode);
+#else
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0).WithArguments("TestUnion"));
+#endif
+        }
+#endif
+
         [TestCase("Is.Null")]
         [TestCase("Is.Not.Null")]
         public async Task AnalyzeWhenActualIsNonNullableValueType(string constraint)
