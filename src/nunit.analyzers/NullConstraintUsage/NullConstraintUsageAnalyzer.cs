@@ -1,9 +1,6 @@
 using System;
 using System.Collections.Immutable;
-using System.Linq;
-using System.Threading;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using NUnit.Analyzers.Constants;
@@ -49,7 +46,7 @@ namespace NUnit.Analyzers.NullConstraintUsage
 
                     if (actualType.IsValueType && actualType.OriginalDefinition.SpecialType != SpecialType.System_Nullable_T)
                     {
-                        if (nunitVersion >= firstNUnitVersionWithUnionSupport && IsUnion(actualType, context.CancellationToken))
+                        if (nunitVersion >= firstNUnitVersionWithUnionSupport && actualType.IsUnion(context.CancellationToken))
                             return;
 
                         var typeDisplay = actualType.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
@@ -61,13 +58,6 @@ namespace NUnit.Analyzers.NullConstraintUsage
                     }
                 }
             }
-        }
-
-        private static bool IsUnion(ITypeSymbol type, CancellationToken cancellationToken)
-        {
-            // Roslyn only exposes the synthesized UnionAttribute after the union is compiled.
-            return type.DeclaringSyntaxReferences.Any(r => r.GetSyntax(cancellationToken) is TypeDeclarationSyntax { Keyword.Text: "union" })
-                || type.GetAttributes().Any(a => a.AttributeClass?.GetFullMetadataName() == "System.Runtime.CompilerServices.UnionAttribute");
         }
     }
 }

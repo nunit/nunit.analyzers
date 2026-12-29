@@ -5,6 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using NUnit.Analyzers.Constants;
+using NUnit.Analyzers.Extensions;
 using static NUnit.Analyzers.Constants.NUnitFrameworkConstants;
 
 namespace NUnit.Analyzers.ConstraintUsage
@@ -47,6 +48,10 @@ namespace NUnit.Analyzers.ConstraintUsage
             else if (actual is IIsPatternOperation { Syntax: IsPatternExpressionSyntax syntax } isPatternOperation
                 && CanConvertPattern(isPatternOperation.Pattern, syntax.Pattern))
             {
+                // A pattern matches the contained value, but Is.EqualTo would compare the union itself.
+                if (isPatternOperation.Pattern.InputType.IsUnion(context.CancellationToken))
+                    return (null, null);
+
                 shouldReport = true;
                 if (isPatternOperation.Pattern is INegatedPatternOperation)
                     negated = true;

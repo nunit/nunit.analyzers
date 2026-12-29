@@ -59,6 +59,51 @@ namespace NUnit.Analyzers.Tests.ConstraintsUsage
             await Verify.VerifyAnalyzerAsync(testCode, isNotEqualToDiagnostic.WithLocation(0));
         }
 
+#if !NETFRAMEWORK
+        [TestCase("sealed class")]
+        [TestCase("readonly struct")]
+        public async Task ShouldOnlyReportWhenMatchingTheExplicitUnionValue(string declaration)
+        {
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings($$"""
+                    [System.Runtime.CompilerServices.Union]
+                    public {{declaration}} TestUnion
+                    {
+                        public TestUnion(string value) => Value = value;
+                        public TestUnion(int value) => Value = value;
+                        public object? Value { get; }
+                    }
+
+                    [Test]
+                    public void TestMethod()
+                    {
+                        TestUnion? u = new TestUnion("X");
+                        Assert.That(u is null);
+                        Assert.That(u is not null);
+
+                        // Roslyn 4.14 treats TestUnion as an ordinary type. Remove the CS0029
+                        // expectations once the test compiler supports union patterns.
+                        Assert.That(u is {|CS0029:"X"|});
+                        Assert.That(u is not {|CS0029:"X"|});
+
+                        Assert.That({|#0:u?.Value is "X"|});
+                    }
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode, isEqualToDiagnostic.WithLocation(0));
+        }
+#endif
+
+        [Test]
+        public async Task AnalyzeWhenMatchingNullableInt()
+        {
+            var testCode = TestUtility.WrapInTestMethod("""
+                        int? actual = 1;
+                        Assert.That({|#0:actual is 1|});
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode, isEqualToDiagnostic.WithLocation(0));
+        }
+
         [Test]
         public async Task AnalyzeWhenAllNestedPatternsAreSupported()
         {
