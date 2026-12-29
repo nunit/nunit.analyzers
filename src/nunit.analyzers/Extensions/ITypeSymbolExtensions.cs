@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Analyzers.Constants;
 
 namespace NUnit.Analyzers.Extensions
@@ -137,6 +139,19 @@ namespace NUnit.Analyzers.Extensions
                     yield return data;
                 }
             }
+        }
+
+        internal static bool IsUnion(this ITypeSymbol type, CancellationToken cancellationToken)
+        {
+            if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+                type = nullable.TypeArguments[0];
+
+            if (type.SpecialType != SpecialType.None)
+                return false;
+
+            // Roslyn only exposes the synthesized UnionAttribute after the union is compiled.
+            return type.DeclaringSyntaxReferences.Any(r => r.GetSyntax(cancellationToken) is TypeDeclarationSyntax { Keyword.Text: "union" })
+                || type.GetAttributes().Any(a => a.AttributeClass?.GetFullMetadataName() == "System.Runtime.CompilerServices.UnionAttribute");
         }
 
         internal static bool IsTypeParameterAndDeclaredOnMethod(this ITypeSymbol typeSymbol)
