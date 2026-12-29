@@ -20,6 +20,37 @@ namespace NUnit.Analyzers.Tests.InstanceOf
             Assert.That(ids, Is.EquivalentTo(new[] { AnalyzerIdentifiers.InstanceOf }));
         }
 
+#if !NETFRAMEWORK && NUNIT5
+        [TestCase("", "Is.InstanceOf")]
+        [TestCase(", Is.True", "Is.InstanceOf")]
+        [TestCase(", Is.False", "Is.Not.InstanceOf")]
+        public async Task VerifyUnionMemberTypeCheckCodeFix(string actualConstraint, string expectedConstraint)
+        {
+            // Roslyn 4.14 cannot parse C# 15 union declarations, so use the equivalent attributed struct.
+            static string WrapAssertion(string assertion) => TestUtility.WrapMethodInClassNamespaceAndAddUsings($$"""
+                    [System.Runtime.CompilerServices.Union]
+                    public readonly struct TestUnion
+                    {
+                        public TestUnion(string value) => Value = value;
+                        public TestUnion(int value) => Value = value;
+                        public object? Value { get; }
+                    }
+
+                    [Test]
+                    public void TestMethod()
+                    {
+                        var instance = new TestUnion("value");
+                        {{assertion}}
+                    }
+            """);
+
+            var code = WrapAssertion($$"""Assert.That({|#0:instance is string|}{{actualConstraint}});""");
+            var fixedCode = WrapAssertion($"Assert.That(instance, {expectedConstraint}<string>());");
+
+            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0).WithArguments("string"), fixedCode);
+        }
+#endif
+
         [TestCase("\"some string\"", "string", "")]
         [TestCase("Task.FromResult(0)", "Task<int>", "")]
         [TestCase("\"some string\"", "string", ", Is.True")]

@@ -11,6 +11,38 @@ namespace NUnit.Analyzers.Tests.InstanceOf
         private static readonly DiagnosticResult expectedDiagnostic =
             Verify.Diagnostic(AnalyzerIdentifiers.InstanceOf);
 
+#if !NETFRAMEWORK
+        [TestCase("")]
+        [TestCase(", Is.True")]
+        [TestCase(", Is.False")]
+        public async Task AnalyzeUnionMemberTypeCheck(string actualConstraint)
+        {
+            // Roslyn 4.14 cannot parse C# 15 union declarations, so use the equivalent attributed struct.
+            var testCode = TestUtility.WrapMethodInClassNamespaceAndAddUsings($$"""
+                    [System.Runtime.CompilerServices.Union]
+                    public readonly struct TestUnion
+                    {
+                        public TestUnion(string value) => Value = value;
+                        public TestUnion(int value) => Value = value;
+                        public object? Value { get; }
+                    }
+
+                    [Test]
+                    public void TestMethod()
+                    {
+                        var instance = new TestUnion("value");
+                        Assert.That({|#0:instance is string|}{{actualConstraint}});
+                    }
+            """);
+
+#if NUNIT5
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0).WithArguments("string"));
+#else
+            await Verify.VerifyAnalyzerAsync(testCode);
+#endif
+        }
+#endif
+
         [TestCase("\"some string\"", "string", "")]
         [TestCase("Task.FromResult(0)", "Task<int>", "")]
         [TestCase("\"some string\"", "string", ", Is.True")]
