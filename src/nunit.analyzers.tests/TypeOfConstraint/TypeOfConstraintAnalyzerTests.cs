@@ -53,6 +53,38 @@ namespace NUnit.Analyzers.Tests.TypeOfConstraint
         }
 
 #if !NETFRAMEWORK
+        [TestCase("TestUnion", "value", "Is.EqualTo(typeof(int))")]
+        [TestCase("TestUnion", "value", "Is.Not.EqualTo(typeof(TestUnion))")]
+        [TestCase("TestUnion?", "value", "Is.EqualTo(42.GetType())")]
+        [TestCase("TestUnion", "((object)value)", "Is.EqualTo(typeof(int))")]
+        [TestCase("object", "value", "Is.EqualTo(typeof(int))")]
+        public async Task AnalyzeGetTypeOnUnion(string declaredType, string receiver, string constraint)
+        {
+            // Roslyn 4.14 cannot parse C# 15 union declarations, so use the equivalent attributed struct.
+            var code = TestUtility.WrapMethodInClassNamespaceAndAddUsings($$"""
+                    [System.Runtime.CompilerServices.Union]
+                    public readonly struct TestUnion
+                    {
+                        public TestUnion(string value) => Value = value;
+                        public TestUnion(int value) => Value = value;
+                        public object? Value { get; }
+                    }
+
+                    [Test]
+                    public void TestMethod()
+                    {
+                        {{declaredType}} value = new TestUnion(42);
+                        Assert.That({|#0:{{receiver}}.GetType()|}, {{constraint}});
+                    }
+            """);
+
+#if NUNIT5
+            await Verify.VerifyAnalyzerAsync(code);
+#else
+            await Verify.VerifyAnalyzerAsync(code, Verify.Diagnostic(AnalyzerIdentifiers.TypeOfConstraint).WithLocation(0));
+#endif
+        }
+
         [TestCase("IBase")]
         [TestCase("IDerived")]
         [TestCase("IParsable<int>")]

@@ -43,6 +43,11 @@ If the declared type of `value` is an interface with unresolved static abstract 
 members, the analyzer skips the assertion. Using that interface as the type argument
 to `Assert.That<T>` would cause compiler error CS8920.
 
+With NUnit 5.1 or later, the analyzer skips known union values. `GetType()` returns the
+type of the union itself, while `Is.TypeOf` checks the type of the value it contains.
+Keep the original comparison if an `object` might hold a union and you need to check
+the type of the union itself.
+
 If `value` can be null, check that the new behavior is appropriate. Calling `GetType()` on
 null throws, while `Is.TypeOf` fails the assertion and `Is.Not.TypeOf` succeeds.
 
