@@ -43,6 +43,7 @@ namespace NUnit.Analyzers.Constants
         internal const string RangeInvalidDecrementing = "NUnit1037";
         internal const string AttributeValueMismatchedParameterType = "NUnit1038";
         internal const string OneTimeSetUpTearDownMustBeStatic = "NUnit1039";
+        internal const string CancelAfterTokenUsage = "NUnit1040";
 
         #endregion Structure
 
