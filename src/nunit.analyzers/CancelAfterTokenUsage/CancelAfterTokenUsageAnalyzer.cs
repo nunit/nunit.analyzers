@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -35,21 +36,27 @@ namespace NUnit.Analyzers.CancelAfterTokenUsage
         {
             // Null if this version of NUnit has no CancelAfterAttribute.
             INamedTypeSymbol? cancellationTokenType = context.Compilation.GetImplicitCancellationTokenType();
-            if (cancellationTokenType is null)
+            INamedTypeSymbol? cancelAfterType = context.Compilation.GetTypeByMetadataName(NUnitV4FrameworkConstants.FullNameOfCancelAfterAttribute);
+            if (cancellationTokenType is null || cancelAfterType is null)
                 return;
 
-            context.RegisterSymbolStartAction(symbolContext => AnalyzeType(symbolContext, cancellationTokenType), SymbolKind.NamedType);
+            context.RegisterSymbolStartAction(
+                symbolContext => AnalyzeType(symbolContext, cancellationTokenType, cancelAfterType),
+                SymbolKind.NamedType);
         }
 
-        private static void AnalyzeType(SymbolStartAnalysisContext context, INamedTypeSymbol cancellationTokenType)
+        private static void AnalyzeType(
+            SymbolStartAnalysisContext context,
+            INamedTypeSymbol cancellationTokenType,
+            INamedTypeSymbol cancelAfterType)
         {
             var type = (INamedTypeSymbol)context.Symbol;
             bool fixtureHasCancelAfter = type.GetAllAttributes().Any(IsCancelAfter);
 
             var testMethods = type.GetMembers().OfType<IMethodSymbol>()
                 .Where(m => !m.IsAbstract
-                    && (fixtureHasCancelAfter || m.HasAttribute(NUnitV4FrameworkConstants.NameOfCancelAfterAttribute))
-                    && IsTestMethod(m, context.Compilation))
+                    && (fixtureHasCancelAfter || HasAttribute(m, IsCancelAfter))
+                    && HasAttribute(m, a => a.IsTestMethodAttribute(context.Compilation)))
                 .ToImmutableArray();
 
             if (testMethods.IsEmpty)
@@ -63,7 +70,12 @@ namespace NUnit.Analyzers.CancelAfterTokenUsage
                 if (blockContext.OwningSymbol is IMethodSymbol method &&
                     SymbolEqualityComparer.Default.Equals(method.ContainingType, type))
                 {
-                    usages[method] = GetUsage(blockContext.OperationBlocks, type, cancellationTokenType);
+                    // NUnit passes its token as the last argument of a test.
+                    var testToken = testMethods.Contains(method, SymbolEqualityComparer.Default)
+                        ? method.Parameters.LastOrDefault()
+                        : null;
+
+                    usages[method] = GetUsage(blockContext.OperationBlocks, type, cancellationTokenType, testToken);
                 }
             });
 
@@ -80,16 +92,15 @@ namespace NUnit.Analyzers.CancelAfterTokenUsage
                     }
                 }
             });
+
+            bool IsCancelAfter(AttributeData attribute) => cancelAfterType.IsAssignableFrom(attribute.AttributeClass);
         }
 
-        private static bool IsCancelAfter(AttributeData attribute) =>
-            attribute.AttributeClass?.Name == NUnitV4FrameworkConstants.NameOfCancelAfterAttribute;
-
-        private static bool IsTestMethod(IMethodSymbol method, Compilation compilation)
+        private static bool HasAttribute(IMethodSymbol method, Func<AttributeData, bool> predicate)
         {
             for (IMethodSymbol? current = method; current is not null; current = current.OverriddenMethod)
             {
-                if (current.GetAttributes().Any(a => a.IsTestMethodAttribute(compilation)))
+                if (current.GetAttributes().Any(predicate))
                     return true;
             }
 
@@ -99,19 +110,21 @@ namespace NUnit.Analyzers.CancelAfterTokenUsage
         private static MethodUsage GetUsage(
             ImmutableArray<IOperation> blocks,
             INamedTypeSymbol type,
-            INamedTypeSymbol cancellationTokenType)
+            INamedTypeSymbol cancellationTokenType,
+            IParameterSymbol? testToken)
         {
             var calledMethods = new List<ISymbol>();
 
-            foreach (var operation in blocks.SelectMany(b => b.DescendantsAndSelf()))
+            foreach (var operation in blocks.SelectMany(GetEvaluatedOperations))
             {
-                if (IsPossibleTestToken(operation, cancellationTokenType))
+                if (IsPossibleTestToken(operation, cancellationTokenType, testToken))
                     return MethodUsage.Token;
 
                 IMethodSymbol? calledMethod = operation switch
                 {
                     IInvocationOperation invocation => invocation.TargetMethod,
                     IMethodReferenceOperation reference => reference.Method,
+                    IPropertyReferenceOperation reference => reference.Property.GetMethod,
                     _ => null,
                 };
 
@@ -124,18 +137,44 @@ namespace NUnit.Analyzers.CancelAfterTokenUsage
                     return MethodUsage.Token; // We can't see what a base class does, so give it the benefit of the doubt.
             }
 
-            return new MethodUsage(false, calledMethods);
+            return new MethodUsage(calledMethods);
         }
 
+        // Leaves out the argument of nameof, and variables that are assigned without being read.
+        private static IEnumerable<IOperation> GetEvaluatedOperations(IOperation operation)
+        {
+            if (operation is INameOfOperation)
+                yield break;
+
+            if (!IsOnlyWritten(operation))
+                yield return operation;
+
+            foreach (var child in operation.Children)
+            {
+                foreach (var descendant in GetEvaluatedOperations(child))
+                    yield return descendant;
+            }
+        }
+
+        private static bool IsOnlyWritten(IOperation operation) => operation.Parent switch
+        {
+            ISimpleAssignmentOperation assignment => assignment.Target == operation,
+            IArgumentOperation argument => argument.Parameter?.RefKind == RefKind.Out,
+            _ => false,
+        };
+
         // Includes fields and properties, because a SetUp method may have stored the token there.
-        private static bool IsPossibleTestToken(IOperation operation, INamedTypeSymbol cancellationTokenType)
+        private static bool IsPossibleTestToken(
+            IOperation operation,
+            INamedTypeSymbol cancellationTokenType,
+            IParameterSymbol? testToken)
         {
             if (!SymbolEqualityComparer.Default.Equals(operation.Type, cancellationTokenType))
                 return false;
 
             return operation switch
             {
-                IParameterReferenceOperation => true,
+                IParameterReferenceOperation reference => SymbolEqualityComparer.Default.Equals(reference.Parameter, testToken),
                 IFieldReferenceOperation => true,
                 IInvocationOperation => true,
                 IPropertyReferenceOperation reference =>
@@ -182,12 +221,17 @@ namespace NUnit.Analyzers.CancelAfterTokenUsage
 
         private sealed class MethodUsage
         {
-            public static readonly MethodUsage Token = new MethodUsage(true, new List<ISymbol>());
+            public static readonly MethodUsage Token = new MethodUsage();
 
-            public MethodUsage(bool usesToken, IReadOnlyList<ISymbol> calledMethods)
+            public MethodUsage(IReadOnlyList<ISymbol> calledMethods)
             {
-                this.UsesToken = usesToken;
                 this.CalledMethods = calledMethods;
+            }
+
+            private MethodUsage()
+            {
+                this.UsesToken = true;
+                this.CalledMethods = Array.Empty<ISymbol>();
             }
 
             public bool UsesToken { get; }

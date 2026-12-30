@@ -21,6 +21,15 @@ namespace NUnit.Analyzers.Tests.CancelAfterTokenUsage
         [TestCase("", "await Task.Delay(10, default);")]
         [TestCase("", "using var cts = new CancellationTokenSource(); await Task.Delay(10, cts.Token);")]
         [TestCase("", "await Helper();")]
+        [TestCase("", "await PassOn(CancellationToken.None);")]
+        [TestCase("", "await PassOn();")]
+        [TestCase("CancellationToken token", "await PassOn();")]
+        [TestCase("", "await Run(ct => Task.Delay(10, ct));")]
+        [TestCase("", "while (!Finished) await Task.Yield();")]
+        [TestCase("CancellationToken token", "await Task.Delay(nameof(token).Length);")]
+        [TestCase("CancellationToken token", "token = default; await Task.Delay(10);")]
+        [TestCase("", "_token = default; await Task.Delay(10);")]
+        [TestCase("CancellationToken token", "Create(out token); await Task.Delay(10);")]
         public async Task AnalyzeWhenTokenIsNotUsed(string parameters, string body)
         {
             var testCode = TestUtility.WrapClassInNamespaceAndAddUsing($$"""
@@ -32,7 +41,17 @@ namespace NUnit.Analyzers.Tests.CancelAfterTokenUsage
                         {{body}}
                     }
 
+                    private CancellationToken _token;
+
+                    private static bool Finished => false;
+
                     private static Task Helper() => Task.Delay(10);
+
+                    private static Task PassOn(CancellationToken ct = default) => Task.Delay(10, ct);
+
+                    private static Task Run(System.Func<CancellationToken, Task> action) => action(CancellationToken.None);
+
+                    private static void Create(out CancellationToken ct) => ct = default;
                 }
             """, Usings);
 
@@ -49,6 +68,11 @@ namespace NUnit.Analyzers.Tests.CancelAfterTokenUsage
         [TestCase("", "await Task.Delay(10, _token);")]
         [TestCase("", "await Indirect();")]
         [TestCase("", "await Task.Run(Helper);")]
+        [TestCase("CancellationToken token", "await PassOn(token);")]
+        [TestCase("CancellationToken token", "await Run(ct => Task.Delay(10, ct), token);")]
+        [TestCase("CancellationToken token", "_token = token; await Task.Yield();")]
+        [TestCase("", "while (!Cancelled) await Task.Yield();")]
+        [TestCase("", "await Work;")]
         public async Task AnalyzeWhenTokenIsUsed(string parameters, string body)
         {
             var testCode = TestUtility.WrapClassInNamespaceAndAddUsing($$"""
@@ -64,6 +88,14 @@ namespace NUnit.Analyzers.Tests.CancelAfterTokenUsage
                     {
                         {{body}}
                     }
+
+                    private static bool Cancelled => TestContext.CurrentContext.CancellationToken.IsCancellationRequested;
+
+                    private static Task Work { get { return Helper(); } }
+
+                    private static Task PassOn(CancellationToken ct) => Task.Delay(10, ct);
+
+                    private static Task Run(System.Func<CancellationToken, Task> action, CancellationToken ct) => action(ct);
 
                     private static Task Indirect() => Helper();
 
@@ -191,6 +223,46 @@ namespace NUnit.Analyzers.Tests.CancelAfterTokenUsage
             """, Usings);
 
             await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0).WithArguments("InnerTest"));
+        }
+
+        [TestCase("[ShortTimeout] public class Tests", "[Test]")]
+        [TestCase("public class Tests", "[Test, ShortTimeout]")]
+        public async Task AnalyzeWhenAttributeDerivesFromCancelAfter(string fixture, string attributes)
+        {
+            var testCode = TestUtility.WrapClassInNamespaceAndAddUsing($$"""
+                public sealed class ShortTimeoutAttribute : CancelAfterAttribute
+                {
+                    public ShortTimeoutAttribute() : base(100) { }
+                }
+
+                {{fixture}}
+                {
+                    {{attributes}}
+                    public void {|#0:Test|}() { }
+                }
+            """, Usings);
+
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0).WithArguments("Test"));
+        }
+
+        [TestCase("[Other.CancelAfter] public class Tests", "[Test]")]
+        [TestCase("public class Tests", "[Test, Other.CancelAfter]")]
+        public async Task AnalyzeWhenAttributeOnlySharesTheName(string fixture, string attributes)
+        {
+            var testCode = TestUtility.WrapClassInNamespaceAndAddUsing($$"""
+                public static class Other
+                {
+                    public sealed class CancelAfterAttribute : System.Attribute { }
+                }
+
+                {{fixture}}
+                {
+                    {{attributes}}
+                    public void Test() { }
+                }
+            """, Usings);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
         }
 
         [Test]

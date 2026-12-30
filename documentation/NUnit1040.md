@@ -31,7 +31,7 @@ public async Task LongRunningTest() // NUnit1040: this runs for a minute
 The rule applies to every test in a fixture if the fixture, or one of its base classes, has `[CancelAfter]`.
 
 A test is assumed to use the token if it does so itself, through another method of the same fixture,
-or by calling a method of a base class. If the token is used only by a method of another class,
+or by using a method or property of a base class. If the token is used only by a method of another class,
 pass the token to that method or suppress the diagnostic.
 
 ## How to fix violations
