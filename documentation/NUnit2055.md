@@ -23,6 +23,10 @@ when a test fails. This analyzer identifies usages of the `is` operator that can
 With NUnit 5.1 or later, this rule also applies to C# unions. For example, if `instance` is a union,
 `Assert.That(instance, Is.InstanceOf<MemberType>())` checks the type of the value it contains.
 
+When a union is boxed as `object`, C#'s `is` operator checks the union itself, while NUnit 5.1
+and later check the contained value. The analyzer skips the suggestion when it detects boxing
+in a cast or a local variable initializer.
+
 ```csharp
 [Test]
 public void Test()

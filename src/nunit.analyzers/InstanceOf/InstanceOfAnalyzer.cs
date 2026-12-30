@@ -35,18 +35,24 @@ namespace NUnit.Analyzers.InstanceOf
             }
 
             // Roslyn binds 'union is T' as a type pattern, but the syntax is still a binary 'is' expression.
-            var (inputType, matchedType) = actualOperation switch
+            var (input, matchedType) = actualOperation switch
             {
-                IIsTypeOperation isType => (isType.ValueOperand.Type, isType.TypeOperand),
-                IIsPatternOperation { Syntax: BinaryExpressionSyntax, Pattern: ITypePatternOperation pattern } => (pattern.InputType, pattern.MatchedType),
+                IIsTypeOperation isType => (isType.ValueOperand, isType.TypeOperand),
+                IIsPatternOperation { Syntax: BinaryExpressionSyntax, Pattern: ITypePatternOperation pattern } isPattern => (isPattern.Value, pattern.MatchedType),
                 _ => (null, null)
             };
 
-            if (matchedType is null)
+            if (input is null || matchedType is null)
                 return;
 
-            if (nunitVersion < FirstNUnitVersionWithUnionSupport && inputType?.IsUnion(context.CancellationToken) == true)
+            // C# matches the contained value only for a statically typed union.
+            // NUnit 5.1 also unwraps a union boxed as object.
+            if (nunitVersion >= FirstNUnitVersionWithUnionSupport
+                ? input.IsBoxedUnion(context.CancellationToken)
+                : input.Type?.IsUnion(context.CancellationToken) == true)
+            {
                 return;
+            }
 
             var isConstraintTrue = constraintExpression.IsTrueOrFalse();
             if (isConstraintTrue is not null)
