@@ -31,19 +31,25 @@ namespace NUnit.Analyzers.Tests.InstanceOf
                     public void TestMethod()
                     {
                         var instance = new TestUnion("value");
+                        object boxed = instance;
                         Assert.That({|#0:instance is string|}{{actualConstraint}});
+                        Assert.That({|#1:boxed is string|}{{actualConstraint}});
+                        Assert.That({|#2:(object)instance is string|}{{actualConstraint}});
                     }
             """);
 
 #if NUNIT5
             await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0).WithArguments("string"));
 #else
-            await Verify.VerifyAnalyzerAsync(testCode);
+            await Verify.VerifyAnalyzerAsync(testCode,
+                expectedDiagnostic.WithLocation(1).WithArguments("string"),
+                expectedDiagnostic.WithLocation(2).WithArguments("string"));
 #endif
         }
 #endif
 
         [TestCase("\"some string\"", "string", "")]
+        [TestCase("(object)42", "int", "")]
         [TestCase("Task.FromResult(0)", "Task<int>", "")]
         [TestCase("\"some string\"", "string", ", Is.True")]
         [TestCase("\"some string\"", "string", ", Is.Not.False")]

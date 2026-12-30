@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Immutable;
-using System.Linq;
-using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -69,30 +67,12 @@ namespace NUnit.Analyzers.TypeOfConstraint
 
             // GetType() sees the union itself, but NUnit 5.1 unwraps it for Is.TypeOf.
             if (nunitVersion >= FirstNUnitVersionWithUnionSupport &&
-                (receiverType.IsUnion(context.CancellationToken) || IsBoxedUnion(getType.Instance, context.CancellationToken)))
+                (receiverType.IsUnion(context.CancellationToken) || getType.Instance.IsBoxedUnion(context.CancellationToken)))
             {
                 return;
             }
 
             context.ReportDiagnostic(Diagnostic.Create(descriptor, getType.Syntax.GetLocation()));
-        }
-
-        private static bool IsBoxedUnion(IOperation receiver, CancellationToken cancellationToken)
-        {
-            if (receiver.Type?.IsReferenceType != true)
-                return false;
-
-            // A local declared as object can hide the boxing conversion in its initializer.
-            if (receiver is ILocalReferenceOperation local &&
-                local.Local.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(cancellationToken)
-                    is VariableDeclaratorSyntax { Initializer: { } initializer } &&
-                receiver.SemanticModel?.GetOperation(initializer, cancellationToken) is IVariableInitializerOperation operation)
-            {
-                receiver = operation.Value;
-            }
-
-            return receiver is IConversionOperation { Conversion.IsUserDefined: false, Operand.Type: { } sourceType } &&
-                sourceType.IsUnion(cancellationToken);
         }
     }
 }
