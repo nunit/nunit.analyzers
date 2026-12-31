@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Operations;
 using NUnit.Analyzers.Constants;
@@ -31,16 +32,24 @@ namespace NUnit.Analyzers.TypeOfConstraint
                 { Expression: MemberAccessExpressionSyntax member } getType
                 || getType.FirstAncestorOrSelf<ArgumentListSyntax>()?.Parent is not InvocationExpressionSyntax assertion
                 || model?.GetOperation(assertion, context.CancellationToken) is not IInvocationOperation operation
-                || !AssertHelper.TryGetActualAndConstraintOperations(operation, out _, out var constraint)
+                || !AssertHelper.TryGetActualAndConstraintOperations(operation, out var actual, out var constraint)
+                || actual is not IInvocationOperation { Instance.Type: { } receiverType }
                 || constraint.ConstraintParts.Length != 1
                 || constraint.ConstraintParts[0].Root?.Syntax is not InvocationExpressionSyntax equalTo)
             {
                 return;
             }
 
-            var typeOf = CreateTypeOfConstraint(equalTo, constraint.ConstraintParts[0].GetExpectedArgument());
+            // The analyzer only accepts Not prefixes. An odd number would let null pass after removing GetType().
+            var part = constraint.ConstraintParts[0];
+            bool requireNonNull = part.Prefixes.Count % 2 != 0 &&
+                (!receiverType.IsValueType || receiverType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T);
+            var typeOf = CreateTypeOfConstraint(equalTo, part.GetExpectedArgument(), model.Compilation, requireNonNull);
+            var receiver = member.Expression is PostfixUnaryExpressionSyntax postfix && postfix.IsSuppressNullableWarning()
+                ? postfix.Operand
+                : member.Expression;
             var newRoot = root.ReplaceNodes(new[] { getType, equalTo },
-                (node, _) => node == getType ? member.Expression.WithTriviaFrom(getType) : typeOf);
+                (node, _) => node == getType ? receiver.WithTriviaFrom(getType) : typeOf);
 
             context.RegisterCodeFix(CodeAction.Create(
                 UseTypeOfConstraint,
@@ -48,12 +57,13 @@ namespace NUnit.Analyzers.TypeOfConstraint
                 UseTypeOfConstraint), context.Diagnostics);
         }
 
-        private static InvocationExpressionSyntax CreateTypeOfConstraint(InvocationExpressionSyntax equalTo, IOperation? expected)
+        private static InvocationExpressionSyntax CreateTypeOfConstraint(
+            InvocationExpressionSyntax equalTo, IOperation? expected, Compilation compilation, bool requireNonNull)
         {
             SimpleNameSyntax name;
             var arguments = equalTo.ArgumentList;
             if (expected is ITypeOfOperation { Syntax: TypeOfExpressionSyntax typeOf } operand
-                && operand.TypeOperand.CanBeUsedAsTypeArgument())
+                && operand.TypeOperand.CanBeUsedAsTypeArgument(compilation))
             {
                 name = GenericName(NUnitFrameworkConstants.NameOfIsTypeOf)
                     .WithTypeArgumentList(TypeArgumentList(SingletonSeparatedList(typeOf.Type)));
@@ -66,10 +76,20 @@ namespace NUnit.Analyzers.TypeOfConstraint
                 arguments = arguments.WithArguments(SingletonSeparatedList(argument.WithNameColon(null)));
             }
 
-            ExpressionSyntax expression = equalTo.Expression is MemberAccessExpressionSyntax access
-                ? access.WithName(name.WithTriviaFrom(access.Name))
-                : name.WithTriviaFrom(equalTo.Expression);
-            return equalTo.WithExpression(expression).WithArgumentList(arguments);
+            if (equalTo.Expression is not MemberAccessExpressionSyntax access)
+                return equalTo.WithExpression(name.WithTriviaFrom(equalTo.Expression)).WithArgumentList(arguments);
+
+            if (requireNonNull)
+            {
+                var notNull = MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                    access.Expression, IdentifierName(NUnitFrameworkConstants.NameOfIsNull));
+                var and = MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                    notNull, IdentifierName(NUnitFrameworkConstants.NameOfConstraintExpressionAnd));
+                access = access.WithExpression(MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression,
+                    and, IdentifierName(NUnitFrameworkConstants.NameOfIsNot)));
+            }
+
+            return equalTo.WithExpression(access.WithName(name.WithTriviaFrom(access.Name))).WithArgumentList(arguments);
         }
     }
 }
