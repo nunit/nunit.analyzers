@@ -158,11 +158,13 @@ namespace NUnit.Analyzers.Extensions
             => typeSymbol.TypeKind == TypeKind.TypeParameter &&
                (typeSymbol as ITypeParameterSymbol)?.DeclaringMethod is not null;
 
-        internal static bool CanBeUsedAsTypeArgument(this ITypeSymbol type) =>
+        // Roslyn 3.11 lacks AllowsRefLikeType. A type parameter that allows ref structs cannot convert to object.
+        internal static bool CanBeUsedAsTypeArgument(this ITypeSymbol type, Compilation compilation) =>
             !type.IsStatic && !type.IsRefLikeType
             && type.SpecialType != SpecialType.System_Void
             && type.TypeKind is not (TypeKind.Pointer or TypeKind.FunctionPointer)
             && type is not INamedTypeSymbol { IsUnboundGenericType: true }
+            && (type is not ITypeParameterSymbol || compilation.ClassifyCommonConversion(type, compilation.ObjectType).IsImplicit)
             && !HasUnresolvedStaticMembers(type);
 
         internal static bool IsAwaitable(this ITypeSymbol @this,

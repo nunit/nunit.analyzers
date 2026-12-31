@@ -31,13 +31,19 @@ Assert.That(value.GetType(), Is.Not.EqualTo(typeof(string)));
 
 The code fix passes the object directly to `Assert.That`. It uses `Is.TypeOf<T>()` for
 `typeof(T)` when `T` is a valid generic type argument. Otherwise, it passes the original
-type expression to `Is.TypeOf(expectedType)`.
+type expression to `Is.TypeOf(expectedType)`. For example, when `T` has the
+`allows ref struct` constraint, the fix uses `Is.TypeOf(typeof(T))`.
 
 ```csharp
 Assert.That(value, Is.TypeOf<int>());
 Assert.That(value, Is.TypeOf(other.GetType()));
-Assert.That(value, Is.Not.TypeOf<string>());
+Assert.That(value, Is.Not.Null.And.Not.TypeOf<string>());
 ```
+
+Calling `GetType()` on null throws. The rewritten assertion fails on null instead.
+For negated comparisons, the fix adds an explicit null check for reference types,
+nullable value types and unconstrained type parameters because `Is.Not.TypeOf<T>()`
+alone would pass on null.
 
 If the declared type of `value` is an interface with unresolved static abstract or virtual
 members, the analyzer skips the assertion. Using that interface as the type argument
@@ -47,9 +53,6 @@ With NUnit 5.1 or later, the analyzer skips known union values. `GetType()` retu
 type of the union itself, while `Is.TypeOf` checks the type of the value it contains.
 Keep the original comparison if an `object` might hold a union and you need to check
 the type of the union itself.
-
-If `value` can be null, check that the new behavior is appropriate. Calling `GetType()` on
-null throws, while `Is.TypeOf` fails the assertion and `Is.Not.TypeOf` succeeds.
 
 <!-- start generated config severity -->
 ## Configure severity

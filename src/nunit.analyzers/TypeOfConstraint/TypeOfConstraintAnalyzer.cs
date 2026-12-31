@@ -40,7 +40,7 @@ namespace NUnit.Analyzers.TypeOfConstraint
                 { Expression: GenericNameSyntax or MemberAccessExpressionSyntax { Name: GenericNameSyntax } }
                 || getType.Instance?.Type is not { } receiverType
                 || receiverType.TypeKind == TypeKind.Delegate
-                || !receiverType.CanBeUsedAsTypeArgument())
+                || !receiverType.CanBeUsedAsTypeArgument(context.Compilation))
             {
                 return;
             }
