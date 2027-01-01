@@ -114,7 +114,8 @@ namespace NUnit.Analyzers.EqualToIncompatibleTypes
 
                     if (actualType is not null &&
                         actualType.SpecialType is not SpecialType.System_Single and not SpecialType.System_Double &&
-                        constraintPartExpression.GetConstraintName() == NUnitFrameworkConstants.NameOfIsNaN)
+                        constraintPartExpression.GetConstraintName() == NUnitFrameworkConstants.NameOfIsNaN &&
+                        !SymbolEqualityComparer.Default.Equals(actualType, context.Compilation.GetTypeByMetadataName("System.Half")))
                     {
                         context.ReportDiagnostic(Diagnostic.Create(
                             descriptor,

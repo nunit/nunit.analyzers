@@ -1231,6 +1231,11 @@ namespace NUnit.Analyzers.Tests.EqualToIncompatibleTypes
 
         [TestCase("1.1f")]
         [TestCase("2.2f")]
+        [TestCase("double.NaN")]
+#if !NETFRAMEWORK
+        [TestCase("Half.NaN")]
+        [TestCase("(Half?)Half.NaN")]
+#endif
         public async Task AnalyzeIsNotNaNOnValidTypes(string actual)
         {
             var testCode = TestUtility.WrapInTestMethod($$"""
@@ -1244,6 +1249,11 @@ namespace NUnit.Analyzers.Tests.EqualToIncompatibleTypes
 
         [TestCase("1.1f")]
         [TestCase("2.2f")]
+        [TestCase("double.NaN")]
+#if !NETFRAMEWORK
+        [TestCase("Half.NaN")]
+        [TestCase("(Half?)Half.NaN")]
+#endif
         public async Task AnalyzeIsNaNOnValidTypes(string actual)
         {
             var testCode = TestUtility.WrapInTestMethod($$"""
@@ -1258,6 +1268,9 @@ namespace NUnit.Analyzers.Tests.EqualToIncompatibleTypes
         [TestCase("3.3m")]
         [TestCase("4")]
         [TestCase("string.Empty")]
+#if !NETFRAMEWORK
+        [TestCase("(Int128)1")]
+#endif
         public async Task AnalyzeIsNotNaNOnUnsupportedTypes(string actual)
         {
             var testCode = TestUtility.WrapInTestMethod($$"""
@@ -1272,6 +1285,9 @@ namespace NUnit.Analyzers.Tests.EqualToIncompatibleTypes
         [TestCase("3.3m")]
         [TestCase("4")]
         [TestCase("string.Empty")]
+#if !NETFRAMEWORK
+        [TestCase("(Int128)1")]
+#endif
         public async Task AnalyzeIsNaNOnUnsupportedTypes(string actual)
         {
             var testCode = TestUtility.WrapInTestMethod($$"""
@@ -1319,5 +1335,20 @@ namespace NUnit.Analyzers.Tests.EqualToIncompatibleTypes
             """);
             await Verify.VerifyAnalyzerAsync(testCode);
         }
+
+#if !NETFRAMEWORK
+        [Test]
+        public async Task AnalyzeOnFuncsReturningHalf()
+        {
+            var testCode = TestUtility.WrapInTestMethod("""
+                        Func<Half> actual = () => Half.NaN;
+                        Func<Task<Half>> asyncActual = () => Task.FromResult(Half.NaN);
+                        Assert.That(actual, Is.NaN);
+                        Assert.That(asyncActual, Is.Not.NaN);
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+#endif
     }
 }
