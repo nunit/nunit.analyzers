@@ -179,5 +179,71 @@ namespace NUnit.Analyzers.Tests.DelegateUnnecessary
 
             await Verify.VerifyAnalyzerAsync(testCode);
         }
+
+        [TestCase("Is.EqualTo(5).AfterPolling()")]
+        [TestCase("Is.EqualTo(5).AfterSeconds(1)")]
+        [TestCase("Is.Not.Null.And.EqualTo(5).AfterPolling()")]
+        public async Task AnalyzeWhenCustomExtensionReturnsDelayedConstraint(string constraint)
+        {
+            var testCode = WrapWithCustomConstraintExtensions($$"""
+                        int i = 0;
+                        int actualFunc() => i++;
+                        Assert.That(actualFunc, {{constraint}});
+                        Assert.That(() => i++, {{constraint}});
+
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        [Test]
+        public async Task AnalyzeWhenCustomExtensionReturnsOtherConstraint()
+        {
+            var testCode = WrapWithCustomConstraintExtensions("""
+                        Assert.That({|#0:() => 42|}, Is.EqualTo(42).Unchanged());
+
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode, expectedDiagnostic.WithLocation(0));
+        }
+
+        [Test]
+        public async Task AnalyzeWhenDelayedConstraintLocalProvided()
+        {
+            var testCode = TestUtility.WrapInTestMethod("""
+                        int i = 0;
+                        int actualFunc() => i++;
+                        var delayed = Is.EqualTo(5).After(1000, 10);
+                        Assert.That(actualFunc, delayed);
+
+            """);
+
+            await Verify.VerifyAnalyzerAsync(testCode);
+        }
+
+        private static string WrapWithCustomConstraintExtensions(string code)
+        {
+            return TestUtility.WrapClassInNamespaceAndAddUsing($$"""
+                public class TestClass
+                {
+                    [Test]
+                    public void TestMethod()
+                    {
+            {{code}}
+                    }
+                }
+
+                internal static class CustomConstraints
+                {
+                    public static DelayedConstraint AfterPolling(this Constraint constraint) =>
+                        constraint.After(1000, 10);
+
+                    public static DelayedConstraint.WithDimensionedDelayInterval AfterSeconds(this Constraint constraint, int delay) =>
+                        constraint.After(delay).Seconds;
+
+                    public static Constraint Unchanged(this Constraint constraint) => constraint;
+                }
+            """, "using NUnit.Framework.Constraints;");
+        }
     }
 }
