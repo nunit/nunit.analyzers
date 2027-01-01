@@ -1,4 +1,57 @@
-﻿# NUnit Analyzers 4.16 - December 15, 2026
+﻿# NUnit Analyzers 4.17 - January 1, 2027
+
+This release of the NUnit Analyzers adds support for several features introduced in NUnit 5.1,
+including C# 15 unions and improved support for numeric types such as `Int128`, `UInt128` and `Half`,
+as well as `nint` and `nuint`.
+
+The release also introduces two new diagnostics, `NUnit1040`, which detects tests that specify
+`CancelAfter` without using their `CancellationToken`, and `NUnit2060`, which suggests using
+the `Is.TypeOf` constraint for exact type comparisons.
+
+Several existing diagnostics have also been updated to recognize automatically supplied
+`CancellationToken` parameters.
+
+The release contains contributions from the following users (in alphabetical order):
+* @manfred-brands
+* @mikkelbu
+* @mohsinaliwork686-rgb
+* @OsirisTerje
+* @RichardR-cg
+* @Sebazzz
+* @simoneb
+* @stevenaw
+
+Issues Resolved
+
+Features and Enhancements
+* #1069 Make `NUnit2055` handle unions when targeting NUnit 5.1 or later
+* #1060 NUnit2021 and NUnit2041 fire for Int128, UInt128 and Half (NUnit 5.1)
+* #1059 Allow configuration of accepted return types for NUnit1007
+* #1058 Make diagnostics accept automatically supplied CancellationToken
+* #1051 Add `MemoryExtensions.Contains` to existing `.Contains` checks
+* #1036 NUnit2023 fires for `Is.Null` on a C# 15 union
+* #1030 Prevent NUnit2010 from suggesting invalid conversions for C# 15 unions
+* #1027 NUnit2041 reports failure for `nint` and `nuint` on .NET Framework
+* #972 Add NUnit1040 to detect tests that specify `CancelAfter` without using their `CancellationToken`
+* #884 Add NUnit2060 and a code fix to suggest `Is.TypeOf` for exact type comparisons
+
+Bugs
+* #1063 NUnit2021 can crash or incorrectly consider value tuples of different lengths compatible
+* #673 NUnit2024 triggers invalidly on Has.Property()
+
+Tooling, Process, and Documentation
+* #1074 Bump NUnit to 5.1.0 and System.Collections.Immutable to 11.0.1
+* #1057 Update CONTRIBUTING.md
+* #1053 Bump NUnit dependency
+* #1050 Update .NET SDK to 11.0
+* #1046 Correct documentation of NUnit2059
+* #1045 Align Markdown table columns for readability
+* #1044 Bump test dependencies
+* #1043 Correct typo in CHANGES.md
+* #1042 Bump package version
+
+
+# NUnit Analyzers 4.16 - December 15, 2026
 
 This release of the NUnit Analyzers improves `NUnit2021` to allow comparisons between Tuple
 and ValueTuple when targeting NUnit 5.1 or later.
