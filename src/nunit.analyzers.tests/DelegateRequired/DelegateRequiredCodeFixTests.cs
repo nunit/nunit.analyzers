@@ -96,5 +96,44 @@ namespace NUnit.Analyzers.Tests.DelegateRequired
 
             await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode, DelegateRequiredCodeFix.UseMethodGroupDescription);
         }
+
+        [Test]
+        public async Task VerifyFixWhenCustomExtensionReturnsDelayedConstraint()
+        {
+            var code = WrapWithCustomConstraintExtensions("""
+                        int i = 0;
+                        int actualFunc() => i++;
+                        Assert.That({|#0:actualFunc()|}, Is.EqualTo(5).AfterPolling());
+
+            """);
+            var fixedCode = WrapWithCustomConstraintExtensions("""
+                        int i = 0;
+                        int actualFunc() => i++;
+                        Assert.That(actualFunc, Is.EqualTo(5).AfterPolling());
+
+            """);
+
+            await Verify.VerifyCodeFixAsync(code, expectedDiagnostic.WithLocation(0), fixedCode, DelegateRequiredCodeFix.UseMethodGroupDescription);
+        }
+
+        private static string WrapWithCustomConstraintExtensions(string code)
+        {
+            return TestUtility.WrapClassInNamespaceAndAddUsing($$"""
+                public class TestClass
+                {
+                    [Test]
+                    public void TestMethod()
+                    {
+            {{code}}
+                    }
+                }
+
+                internal static class CustomConstraints
+                {
+                    public static DelayedConstraint AfterPolling(this Constraint constraint) =>
+                        constraint.After(1000, 10);
+                }
+            """, "using NUnit.Framework.Constraints;");
+        }
     }
 }

@@ -39,6 +39,7 @@ namespace NUnit.Analyzers.DelegateRequired
             foreach (var constraintPart in constraintExpression.ConstraintParts)
             {
                 if (constraintPart.HelperClass?.Name == NUnitFrameworkConstants.NameOfThrows ||
+                    IsDelayedConstraint(constraintPart.Root) ||
                     constraintPart.Suffixes.Any(IsDelayedConstraint))
                 {
                     context.ReportDiagnostic(Diagnostic.Create(
@@ -49,9 +50,9 @@ namespace NUnit.Analyzers.DelegateRequired
             }
         }
 
-        private static bool IsDelayedConstraint(IOperation operation)
+        private static bool IsDelayedConstraint(IOperation? operation)
         {
-            return operation.Type is INamedTypeSymbol namedType &&
+            return operation?.Type is INamedTypeSymbol namedType &&
                 namedType.GetFullMetadataName().StartsWith(NUnitFrameworkConstants.FullNameOfDelayedConstraint, StringComparison.Ordinal);
         }
     }
