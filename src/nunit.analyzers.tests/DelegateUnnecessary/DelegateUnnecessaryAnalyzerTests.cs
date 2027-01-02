@@ -183,6 +183,7 @@ namespace NUnit.Analyzers.Tests.DelegateUnnecessary
         [TestCase("Is.EqualTo(5).AfterPolling()")]
         [TestCase("Is.EqualTo(5).AfterSeconds(1)")]
         [TestCase("Is.Not.Null.And.EqualTo(5).AfterPolling()")]
+        [TestCase("Is.Positive & Is.EqualTo(5).AfterPolling()")]
         public async Task AnalyzeWhenCustomExtensionReturnsDelayedConstraint(string constraint)
         {
             var testCode = WrapWithCustomConstraintExtensions($$"""
