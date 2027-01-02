@@ -39,7 +39,8 @@ namespace NUnit.Analyzers.DelegateUnnecessary
             Operations.ConstraintExpressionPart[] constraintParts = constraintExpression.ConstraintParts;
             if (constraintParts.Length == 0 ||
                 constraintParts[0].HelperClass?.Name == NUnitFrameworkConstants.NameOfThrows ||
-                constraintParts.Any(constraintPart => constraintPart.Suffixes.Any(IsDelayedConstraint)))
+                constraintParts.Any(constraintPart => IsDelayedConstraint(constraintPart.Root) ||
+                                                      constraintPart.Suffixes.Any(IsDelayedConstraint)))
             {
                 return;
             }
@@ -60,9 +61,9 @@ namespace NUnit.Analyzers.DelegateUnnecessary
                 actualOperation.ToString()));
         }
 
-        private static bool IsDelayedConstraint(IOperation operation)
+        private static bool IsDelayedConstraint(IOperation? operation)
         {
-            return operation.Type is INamedTypeSymbol namedType &&
+            return operation?.Type is INamedTypeSymbol namedType &&
                 namedType.GetFullMetadataName().StartsWith(NUnitFrameworkConstants.FullNameOfDelayedConstraint, StringComparison.Ordinal);
         }
     }
